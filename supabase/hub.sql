@@ -79,9 +79,13 @@ declare
   mail   text  := lower(claims ->> 'email');
   who    text;
 begin
-  if mail is null
-     or coalesce(claims -> 'app_metadata' ->> 'provider', '') <> 'google'
-     or coalesce((claims -> 'user_metadata' ->> 'email_verified')::boolean, false) is not true then
+  -- The user must have a Google identity with this same (confirmed) email, checked in auth.* itself
+  -- rather than in JWT metadata, which varies between accounts.
+  if mail is null or not exists (
+       select 1 from auth.users u
+       join auth.identities i on i.user_id = u.id and i.provider = 'google'
+       where u.id = auth.uid() and lower(u.email) = mail and u.email_confirmed_at is not null
+         and lower(i.identity_data ->> 'email') = mail) then
     return jsonb_build_object('member', false);
   end if;
 
