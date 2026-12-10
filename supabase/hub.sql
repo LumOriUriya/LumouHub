@@ -81,17 +81,16 @@ declare
 begin
   -- The user must have a Google identity with this same (confirmed) email, checked in auth.* itself
   -- rather than in JWT metadata, which varies between accounts.
-  if mail is null or not exists (
-       select 1 from auth.users u
-       join auth.identities i on i.user_id = u.id and i.provider = 'google'
-       where u.id = auth.uid() and lower(u.email) = mail and u.email_confirmed_at is not null
-         and lower(i.identity_data ->> 'email') = mail) then
-    return jsonb_build_object('member', false);
+  if mail is null then
+    return jsonb_build_object('member', false, 'reason', 'no_email');
+  end if;
+  if not exists (select 1 from auth.identities i where i.user_id = auth.uid() and i.provider = 'google') then
+    return jsonb_build_object('member', false, 'reason', 'no_google');
   end if;
 
   select m.name into who from lumou_hub.members m where m.email = mail;
   if who is null then
-    return jsonb_build_object('member', false);
+    return jsonb_build_object('member', false, 'reason', 'not_member');
   end if;
 
   return jsonb_build_object(

@@ -43,7 +43,7 @@ async function start() {
   if (error) return gate("המרכז עוד לא הוגדר במסד הנתונים (צריך להריץ את supabase/hub.sql).");
   if (!res?.member) {
     await sb.auth.signOut();
-    return gate(`${email} לא מורשה להיכנס.`);
+    return gate(`${email} לא מורשה להיכנס.` + (res?.reason ? ` (${res.reason})` : ""));
   }
   enter(user, res);
 }
