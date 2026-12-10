@@ -75,13 +75,26 @@
         <ul class="stats" id="stats" aria-label="סיכום"></ul>
       </section>
 
-      <section class="sites" aria-labelledby="sitesTitle">
+      <nav class="tabs" aria-label="תצוגה">
+        <button class="tab" type="button" id="tabSites" data-tab="sites" aria-controls="viewSites">האתרים</button>
+        <button class="tab" type="button" id="tabTasks" data-tab="tasks" aria-controls="viewTasks">משימות <span class="tab-count" id="tasksCount"></span></button>
+      </nav>
+
+      <section class="sites" id="viewSites" aria-labelledby="sitesTitle">
         <div class="sites-head">
           <h1 id="sitesTitle">האתרים שלנו</h1>
           <div class="chips" id="chips" role="group" aria-label="סינון לפי תחום"></div>
         </div>
         <p class="msg big" id="dataMsg" role="alert" hidden></p>
         <ul class="grid" id="grid"></ul>
+      </section>
+
+      <section class="tasks" id="viewTasks" aria-labelledby="tasksTitle" hidden>
+        <h1 id="tasksTitle">משימות</h1>
+        <p class="tasks-sub">מה שמסמנים ורושמים כאן נשמר במסד הנתונים, ושנינו רואים אותו.</p>
+        <p class="msg big" id="tasksMsg" role="alert" hidden></p>
+        <div id="taskDays"></div>
+        <p class="sr" id="saveLive" aria-live="polite"></p>
       </section>
 
       <section class="toolbox" aria-labelledby="toolsTitle">

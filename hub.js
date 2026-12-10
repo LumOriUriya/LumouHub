@@ -27,7 +27,7 @@ function gate(msg = "") {
 }
 
 async function start() {
-  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", sites: MOCK.sites }) : gate();
+  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", sites: MOCK.sites, tasks: MOCK.tasks }) : gate();
 
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
@@ -60,6 +60,7 @@ $("googleBtn").addEventListener("click", async () => {
 $("logoutBtn").addEventListener("click", async () => {
   if (sb) await sb.auth.signOut();
   $("grid").replaceChildren();
+  $("taskDays").replaceChildren();
   gate("יצאתם. להתראות!");
 });
 
@@ -89,9 +90,12 @@ function enter(user, res) {
   $("year").textContent = new Date().getFullYear();
 
   SITES = Array.isArray(res.sites) ? res.sites : [];
+  TASKS = Array.isArray(res.tasks) ? res.tasks : [];
   renderStats();
   renderChips();
   renderGrid();
+  renderTasks();
+  showTab(location.hash === "#tasks" ? "tasks" : "sites", false);
   setView("app");
   if (location.hash === "" && document.activeElement === document.body) $("main").focus({ preventScroll: true });
 }
@@ -212,6 +216,139 @@ function tilt(card) {
     card.style.setProperty("--rx", "0deg");
     card.style.setProperty("--ry", "0deg");
   });
+}
+
+/* ---------------- tabs ---------------- */
+function showTab(tab, push = true) {
+  for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+  $("viewSites").hidden = tab !== "sites";
+  $("viewTasks").hidden = tab !== "tasks";
+  if (push) history.replaceState(null, "", tab === "tasks" ? "#tasks" : location.pathname);
+}
+for (const b of document.querySelectorAll(".tab")) b.addEventListener("click", () => showTab(b.dataset.tab));
+
+/* ---------------- tasks ---------------- */
+// Rows come only from public.lumou_hub() (never from the page source). Ticks and notes are saved through
+// public.lumou_hub_task_save / lumou_hub_stop_save, which accept members only.
+let TASKS = [];
+const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+function dayTitle(iso) {
+  const [y, m, d] = iso.split("-").map(Number), dt = new Date(y, m - 1, d);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((dt - today) / 864e5);
+  const rel = diff === 0 ? " · היום" : diff === 1 ? " · מחר" : diff < 0 ? " · עבר" : "";
+  return `יום ${DAYS[dt.getDay()]} · ${d}/${m}${rel}`;
+}
+function say(t) { $("saveLive").textContent = ""; setTimeout(() => ($("saveLive").textContent = t), 30); }
+
+async function saveTask(t, patch, status) {
+  Object.assign(t, patch);
+  return persist("lumou_hub_task_save", { p_id: t.id, p_done: t.done, p_note: t.note }, status);
+}
+async function saveStop(s, patch, status) {
+  Object.assign(s, patch);
+  return persist("lumou_hub_stop_save", { p_id: s.id, p_visited: s.visited, p_note: s.note }, status);
+}
+async function persist(fn, args, status) {
+  status.textContent = "שומר…"; status.className = "save";
+  try {
+    if (MOCK) { (MOCK.saves = MOCK.saves || []).push([fn, args]); }
+    else {
+      const { data, error } = await sb.rpc(fn, args);
+      if (error || !data) throw error || new Error("not saved");
+    }
+    status.textContent = "נשמר ✓"; status.className = "save ok"; say("נשמר");
+  } catch (e) {
+    status.textContent = "לא נשמר. נסו שוב"; status.className = "save err"; say("השמירה נכשלה");
+  }
+}
+function noteBox(id, label, value, onSave) {
+  const wrap = el("div", "note");
+  const lab = el("label", null, label); lab.htmlFor = id;
+  const ta = el("textarea"); ta.id = id; ta.rows = 2; ta.maxLength = 4000; ta.value = value || "";
+  const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
+  let timer = 0, last = ta.value;
+  const flush = () => { clearTimeout(timer); if (ta.value !== last) { last = ta.value; onSave(ta.value, st); } };
+  ta.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(flush, 900); });
+  ta.addEventListener("blur", flush);
+  wrap.append(lab, ta, st);
+  return wrap;
+}
+function check(id, label, checked, onChange, cls) {
+  const lab = el("label", "check " + (cls || ""));
+  const cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!checked;
+  const box = el("span", "box"); box.setAttribute("aria-hidden", "true");
+  lab.append(cb, box, el("span", "check-txt", label));
+  cb.addEventListener("change", () => onChange(cb.checked));
+  return lab;
+}
+
+function renderTasks() {
+  const open = TASKS.filter((t) => !t.done).length;
+  $("tasksCount").textContent = TASKS.length ? `(${open})` : "";
+  $("tasksMsg").hidden = TASKS.length > 0;
+  $("tasksMsg").textContent = TASKS.length ? "" : "אין עדיין משימות. (אם זו הפעם הראשונה: להריץ את קובץ המשימות במסד הנתונים.)";
+  const days = [...new Set(TASKS.map((t) => t.day))];
+  $("taskDays").replaceChildren(...days.map((day) => {
+    const sec = el("section", "day");
+    const h = el("h2", "day-title", dayTitle(day)); h.id = "day-" + day;
+    sec.setAttribute("aria-labelledby", h.id);
+    sec.append(h, ...TASKS.filter((t) => t.day === day).map(taskCard));
+    return sec;
+  }));
+}
+
+function taskCard(t) {
+  const art = el("article", "task" + (t.done ? " done" : ""));
+  const head = el("div", "task-head");
+  const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
+  head.append(check("t-" + t.id, t.title, t.done, (v) => { art.classList.toggle("done", v); saveTask(t, { done: v }, st); renderCount(); }, "task-check"), st);
+  art.append(head);
+  if (t.detail) art.append(el("p", "task-detail", t.detail));
+  const link = safeUrl(t.link);
+  if (link) {
+    const a = el("a", "btn-line task-link", (t.link_label || "קישור") + " ↗");
+    a.href = link; a.target = "_blank"; a.rel = "noopener";
+    a.setAttribute("aria-label", (t.link_label || "קישור") + " (נפתח בכרטיסייה חדשה)");
+    art.append(a);
+  }
+  const stops = Array.isArray(t.stops) ? t.stops : [];
+  if (stops.length) {
+    const prog = el("p", "progress");
+    const upd = () => (prog.textContent = `ביקרנו ב-${stops.filter((s) => s.visited).length} מתוך ${stops.length}`);
+    upd();
+    const ol = el("ol", "stops");
+    ol.append(...stops.map((s) => stopItem(s, upd)));
+    art.append(prog, ol);
+  }
+  art.append(noteBox("tn-" + t.id, "הערות למשימה", t.note, (v, s2) => saveTask(t, { note: v }, s2)));
+  return art;
+}
+function renderCount() { $("tasksCount").textContent = `(${TASKS.filter((t) => !t.done).length})`; }
+
+function stopItem(s, upd) {
+  const li = el("li", "stop" + (s.visited ? " visited" : ""));
+  const top = el("div", "stop-top");
+  const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
+  const name = el("div", "stop-name");
+  name.append(el("b", null, s.name));
+  if (s.tag) name.append(el("span", "tag", s.tag));
+  top.append(name, check("s-" + s.id, "ביקרנו שם", s.visited, (v) => { li.classList.toggle("visited", v); saveStop(s, { visited: v }, st); upd(); }, "visit"), st);
+  li.append(top);
+  const meta = el("p", "stop-meta");
+  const bits = [];
+  if (s.address) bits.push(el("span", null, s.address));
+  const rv = s.rating != null ? `★ ${Number(s.rating).toFixed(1)}` : "אין ציון";
+  bits.push(el("span", null, rv + " · " + (s.reviews ? `${s.reviews} ביקורות` : "ביקורות: לא ידוע")));
+  if (s.phone) {
+    const a = el("a", null, s.phone); a.href = "tel:" + s.phone.replace(/\D/g, ""); a.dir = "ltr";
+    bits.push(a);
+  }
+  bits.forEach((b, i) => { if (i) meta.append(" · "); meta.append(b); });
+  li.append(meta);
+  if (s.info) li.append(el("p", "stop-info", s.info));
+  li.append(noteBox("sn-" + s.id, "הערות על " + s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2)));
+  return li;
 }
 
 /* ---------------- motion control ---------------- */
