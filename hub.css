@@ -110,10 +110,10 @@ html[data-motion="off"] .gate-card { animation: none; }
 
 main#main { padding: 0 clamp(16px, 4vw, 48px) 40px; max-width: 1400px; margin: 0 auto; }
 
-.hero { padding: clamp(48px, 9vw, 110px) 0 clamp(32px, 5vw, 56px); }
-.hero h1 { margin: 0; font-size: clamp(40px, 7.5vw, 92px); line-height: 1.02; font-weight: 800; letter-spacing: -.01em; }
+.hero { padding: clamp(36px, 6vw, 70px) 0 clamp(28px, 4vw, 44px); }
+.hero h1 { margin: 0; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.2; font-weight: 700; }
 .hero h1 .grad { display: inline-block; padding-bottom: .08em; }
-.hero-sub { color: var(--muted); font-size: clamp(17px, 2vw, 21px); margin: 18px 0 30px; max-width: 46ch; }
+.hero-sub { color: var(--muted); font-size: 16px; margin: 6px 0 24px; max-width: 46ch; }
 .stats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
 .stats li {
   min-width: 150px; padding: 16px 22px; border-radius: 18px; background: var(--glass);
