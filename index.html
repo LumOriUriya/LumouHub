@@ -1,0 +1,108 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#04061a" />
+  <!-- refuses to run inside another site's frame (GitHub Pages cannot send frame-ancestors) -->
+  <style id="antiClickjack">html{display:none !important}</style>
+  <script>if (self === top) { document.getElementById("antiClickjack").remove(); } else { top.location = self.location; }</script>
+  <script>
+    try { const m = localStorage.getItem("siteMotion"); document.documentElement.dataset.motion = m || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on"); } catch (e) { document.documentElement.dataset.motion = "on"; }
+  </script>
+  <title>LumOU · מרכז</title>
+  <link rel="icon" href="img/icon.png" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="hub.css" />
+</head>
+<body data-view="loading">
+  <a class="skip" href="#main">דילוג לתוכן</a>
+
+  <div class="sky" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <canvas id="stars"></canvas>
+    <div class="grain"></div>
+  </div>
+  <div class="glow" id="glow" aria-hidden="true"></div>
+
+  <!-- LOADING -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <span class="ring" aria-hidden="true"></span><span class="sr">טוען…</span>
+  </div>
+
+  <!-- GATE -->
+  <main class="gate" id="gate" hidden>
+    <div class="gate-card">
+      <img class="logo-big" src="img/logo.png" alt="LumOU" width="360" height="255" />
+      <p class="eyebrow" lang="en" dir="ltr" aria-hidden="true">PRIVATE · STUDIO HUB</p>
+      <h1 class="gate-title">המרכז של <span class="grad">LumOU</span></h1>
+      <p class="gate-sub">כל האתרים שלנו במקום אחד. הכניסה לאוריה ולאורי בלבד, עם חשבון Gmail.</p>
+      <button class="btn-google" id="googleBtn" type="button">
+        <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        <span>כניסה עם Google</span>
+      </button>
+      <p class="msg" id="loginMsg" role="alert"></p>
+      <p class="lock"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg> הרשימה נשמרת במסד הנתונים ונפתחת רק לחשבון מורשה</p>
+    </div>
+  </main>
+
+  <!-- APP -->
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <a class="brand" href="./" aria-label="LumOU, מרכז">
+        <img src="img/logo.png" alt="" width="68" height="48" />
+      </a>
+      <nav class="tools-top" aria-label="קיצורי דרך">
+        <a href="https://github.com/LumOriUriya" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr" target="_blank" rel="noopener">Supabase</a>
+      </nav>
+      <div class="me">
+        <button class="icon-btn" id="motionBtn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+          <span class="sr" id="motionLbl">עצירת אנימציות</span>
+        </button>
+        <img class="avatar" id="avatar" alt="" width="36" height="36" hidden />
+        <span class="me-mail" id="meMail" dir="ltr"></span>
+        <button class="btn-ghost" id="logoutBtn" type="button">יציאה</button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="hero" aria-labelledby="hello">
+        <p class="eyebrow" lang="en" dir="ltr" aria-hidden="true">LUMOU · STUDIO HUB</p>
+        <h1 id="hello"><span id="helloText">שלום</span><span class="grad" id="helloName"></span></h1>
+        <p class="hero-sub" id="heroSub">כל האתרים, הדמואים והניהול. לחיצה אחת ואתם בפנים.</p>
+        <ul class="stats" id="stats" aria-label="סיכום"></ul>
+      </section>
+
+      <section class="sites" aria-labelledby="sitesTitle">
+        <div class="sites-head">
+          <h2 id="sitesTitle">האתרים שלנו</h2>
+          <div class="chips" id="chips" role="group" aria-label="סינון לפי תחום"></div>
+        </div>
+        <p class="msg big" id="dataMsg" role="alert" hidden></p>
+        <ul class="grid" id="grid"></ul>
+      </section>
+
+      <section class="toolbox" aria-labelledby="toolsTitle">
+        <h2 id="toolsTitle">ארגז כלים</h2>
+        <ul class="tools">
+          <li><a class="tool" href="https://github.com/orgs/LumOriUriya/repositories" target="_blank" rel="noopener"><b>GitHub</b><span>הריפוזיטוריז של LumOriUriya</span></a></li>
+          <li><a class="tool" href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr/editor" target="_blank" rel="noopener"><b>LumOU DB</b><span>טבלאות, סכמות, אחסון</span></a></li>
+          <li><a class="tool" href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr/sql/new" target="_blank" rel="noopener"><b>SQL Editor</b><span>להריץ סקריפטים</span></a></li>
+          <li><a class="tool" href="https://mail.google.com/mail/u/?authuser=lumoriuriya@gmail.com" target="_blank" rel="noopener"><b>Gmail</b><span>LumOriUriya@gmail.com</span></a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p><span lang="en" dir="ltr">LumOU</span> · אוריה ואורי · <span id="year"></span></p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script src="hub.js"></script>
+</body>
+</html>

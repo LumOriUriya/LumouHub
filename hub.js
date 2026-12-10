@@ -1,0 +1,295 @@
+﻿// LumOU Hub: a private landing page for Uriya and Ori.
+// The page holds no site list. After Google sign-in it calls public.lumou_hub() in "LumOU DB",
+// which returns the sites only to a verified Gmail account on lumou_hub.members (see supabase/hub.sql).
+"use strict";
+
+const DB = {
+  url: "https://hjlxuihsfsmnypzvrpwr.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbHh1aWhzZnNtbnlwenZycHdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTUwMjMsImV4cCI6MjExMTg5MTAyM30.Y1mDdNGX3MtqXDED7kO2zLrP9juIHU2zxB2YaG1a4V4",
+};
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+const motionOn = () => root.dataset.motion !== "off";
+
+/* ---------------- auth ---------------- */
+// Local tests inject window.__HUB_MOCK__ = { email, sites } and never reach Supabase.
+const MOCK = window.__HUB_MOCK__ || null;
+const sb = MOCK ? null : window.supabase.createClient(DB.url, DB.key, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+
+function setView(v) {
+  document.body.dataset.view = v;
+  $("gate").hidden = v !== "gate";
+  $("app").hidden = v !== "app";
+}
+function gate(msg = "") {
+  $("loginMsg").textContent = msg;
+  setView("gate");
+}
+
+async function start() {
+  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", sites: MOCK.sites }) : gate();
+
+  const { data } = await sb.auth.getSession();
+  const user = data.session?.user;
+  if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", location.pathname);
+  if (!user) return gate();
+
+  const email = (user.email || "").toLowerCase();
+  if (!email.endsWith("@gmail.com")) {
+    await sb.auth.signOut();
+    return gate(`${email} אינו חשבון Gmail. הכניסה רק עם Gmail מורשה.`);
+  }
+  const { data: res, error } = await sb.rpc("lumou_hub");
+  if (error) return gate("המרכז עוד לא הוגדר במסד הנתונים (צריך להריץ את supabase/hub.sql).");
+  if (!res?.member) {
+    await sb.auth.signOut();
+    return gate(`${email} לא מורשה להיכנס.`);
+  }
+  enter(user, res);
+}
+
+$("googleBtn").addEventListener("click", async () => {
+  if (MOCK) return;
+  $("loginMsg").textContent = "";
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } },
+  });
+  if (error) $("loginMsg").textContent = "ההתחברות נכשלה: " + error.message;
+});
+$("logoutBtn").addEventListener("click", async () => {
+  if (sb) await sb.auth.signOut();
+  $("grid").replaceChildren();
+  gate("יצאתם. להתראות!");
+});
+
+/* ---------------- render ---------------- */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 22 ? "ערב טוב" : "לילה טוב";
+}
+const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+let SITES = [];
+let filter = "הכול";
+
+function enter(user, res) {
+  const meta = user.user_metadata || {};
+  const first = (meta.full_name || meta.name || "").trim().split(/\s+/)[0];
+  const name = res.name && res.name !== "LumOU" ? res.name : first || "צוות LumOU";
+  $("helloText").textContent = greeting() + ", ";
+  $("helloName").textContent = name;
+  $("meMail").textContent = user.email || "";
+  const av = safeUrl(meta.avatar_url || meta.picture);
+  if (av) { $("avatar").src = av; $("avatar").referrerPolicy = "no-referrer"; $("avatar").hidden = false; }
+  $("year").textContent = new Date().getFullYear();
+
+  SITES = Array.isArray(res.sites) ? res.sites : [];
+  renderStats();
+  renderChips();
+  renderGrid();
+  setView("app");
+  if (location.hash === "" && document.activeElement === document.body) $("main").focus({ preventScroll: true });
+}
+
+function renderStats() {
+  const sites = SITES.filter((s) => s.grp !== "כלים");
+  const clients = sites.filter((s) => s.status === "לקוח").length;
+  const groups = new Set(sites.map((s) => s.grp)).size;
+  const items = [[sites.length, "אתרים"], [sites.length - clients, "דמואים (POC)"], [clients, "לקוחות"], [groups, "תחומים"]];
+  $("stats").replaceChildren(...items.map(([n, l]) => {
+    const li = el("li");
+    const b = el("b", null, "0");
+    b.dataset.to = n;
+    li.append(b, el("span", null, l));
+    return li;
+  }));
+  countUp();
+}
+function countUp() {
+  const bs = [...$("stats").querySelectorAll("b")];
+  if (!motionOn()) return bs.forEach((b) => (b.textContent = b.dataset.to));
+  const t0 = performance.now();
+  const tick = (t) => {
+    const p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3);
+    bs.forEach((b) => (b.textContent = Math.round(+b.dataset.to * e)));
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function renderChips() {
+  const groups = ["הכול", ...new Set(SITES.map((s) => s.grp))];
+  $("chips").replaceChildren(...groups.map((g) => {
+    const b = el("button", "chip", g);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(g === filter));
+    b.addEventListener("click", () => { filter = g; renderChips(); renderGrid(); });
+    return b;
+  }));
+}
+
+function renderGrid() {
+  const list = SITES.filter((s) => filter === "הכול" || s.grp === filter);
+  $("dataMsg").hidden = SITES.length > 0;
+  $("dataMsg").textContent = SITES.length ? "" : "אין עדיין אתרים ברשימה.";
+  $("grid").replaceChildren(...list.map((s, i) => card(s, i)));
+}
+
+function card(s, i) {
+  const url = safeUrl(s.url);
+  const li = el("li", "card");
+  li.style.setProperty("--i", i);
+
+  const shot = el("div", "shot");
+  const img = safeUrl(s.image);
+  if (img) {
+    if (s.image_fit === "contain") shot.classList.add("contain");
+    const im = el("img");
+    im.src = img; im.alt = ""; im.decoding = "async";
+    im.onerror = () => { im.remove(); shot.classList.remove("contain"); shot.classList.add("gen"); shot.append(el("span", "mono", initials(s.title))); };
+    shot.append(im);
+  } else {
+    shot.classList.add("gen");
+    shot.append(el("span", "mono", initials(s.title)));
+  }
+  const num = el("span", "num", String(SITES.indexOf(s) + 1).padStart(2, "0"));
+  num.setAttribute("aria-hidden", "true");
+  const pill = el("span", "pill" + (s.status === "לקוח" ? " client" : ""), s.status || "POC");
+  shot.append(num, pill);
+
+  const body = el("div", "body");
+  body.append(el("span", "grp", s.grp));
+  const h3 = el("h3");
+  const a = el("a", null, s.title);
+  if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
+  h3.append(a);
+  body.append(h3);
+  if (s.subtitle) body.append(el("p", "sub", s.subtitle));
+  if (url) {
+    const host = el("p", "host", url.replace(/^https:\/\//, "").replace(/\/$/, ""));
+    host.dir = "ltr";
+    body.append(host);
+  }
+
+  const actions = el("div", "actions");
+  if (url) {
+    const go = el("a", "btn");
+    go.href = url; go.target = "_blank"; go.rel = "noopener";
+    go.append(document.createTextNode("לאתר "), Object.assign(el("span", "arrow", "←"), { ariaHidden: "true" }));
+    go.setAttribute("aria-label", `לאתר ${s.title} (נפתח בכרטיסייה חדשה)`);
+    actions.append(go);
+  }
+  const adm = safeUrl(s.admin_url);
+  if (adm) {
+    const ad = el("a", "btn-line", "ניהול");
+    ad.href = adm; ad.target = "_blank"; ad.rel = "noopener";
+    ad.setAttribute("aria-label", `ניהול ${s.title} (נפתח בכרטיסייה חדשה)`);
+    actions.append(ad);
+  }
+  body.append(actions);
+  li.append(shot, body);
+  tilt(li);
+  return li;
+}
+const initials = (t) => (t || "L").replace(/[^A-Za-z֐-׿]/g, "").slice(0, 1) || "L";
+
+function tilt(card) {
+  card.addEventListener("pointermove", (e) => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    card.style.setProperty("--mx", x * 100 + "%");
+    card.style.setProperty("--my", y * 100 + "%");
+    if (!motionOn() || e.pointerType !== "mouse") return;
+    card.style.setProperty("--rx", (0.5 - y) * 6 + "deg");
+    card.style.setProperty("--ry", (x - 0.5) * 8 + "deg");
+  });
+  card.addEventListener("pointerleave", () => {
+    card.style.setProperty("--rx", "0deg");
+    card.style.setProperty("--ry", "0deg");
+  });
+}
+
+/* ---------------- motion control ---------------- */
+function syncMotion() {
+  const on = motionOn();
+  $("motionBtn").setAttribute("aria-pressed", String(!on));
+  $("motionLbl").textContent = on ? "עצירת אנימציות" : "הפעלת אנימציות";
+  $("motionBtn").title = $("motionLbl").textContent;
+  $("motionBtn").querySelector("path").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M8 5v14l11-7z");
+}
+$("motionBtn").addEventListener("click", () => {
+  root.dataset.motion = motionOn() ? "off" : "on";
+  try { localStorage.setItem("siteMotion", root.dataset.motion); } catch (e) {}
+  syncMotion();
+  if (motionOn()) stars.play();
+});
+syncMotion();
+
+/* ---------------- cursor glow ---------------- */
+addEventListener("pointermove", (e) => {
+  if (!motionOn()) return;
+  $("glow").style.left = e.clientX + "px";
+  $("glow").style.top = e.clientY + "px";
+}, { passive: true });
+
+/* ---------------- starfield / constellation ---------------- */
+const stars = (() => {
+  const c = $("stars"), ctx = c.getContext("2d");
+  let w, h, dpr, pts = [], mouse = { x: -999, y: -999 }, raf = 0;
+  function size() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    w = c.clientWidth; h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(140, (w * h) / 11000));
+    pts = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.12, vy: (Math.random() - 0.5) * 0.12,
+      r: Math.random() * 1.3 + 0.3, p: Math.random() * Math.PI * 2,
+      hue: Math.random() < 0.5 ? "120,210,255" : "170,150,255",
+    }));
+    draw(0, true);
+  }
+  function draw(t, still) {
+    ctx.clearRect(0, 0, w, h);
+    for (const s of pts) {
+      if (!still) { s.x = (s.x + s.vx + w) % w; s.y = (s.y + s.vy + h) % h; }
+      const a = 0.35 + 0.45 * Math.sin(t / 900 + s.p) ** 2;
+      ctx.fillStyle = `rgba(${s.hue},${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    }
+    if (still) return;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], da = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+      if (da > 190) continue;
+      for (let j = i + 1; j < pts.length; j++) {
+        const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 110) {
+          ctx.strokeStyle = `rgba(120,170,255,${(1 - d / 110) * (1 - da / 190) * 0.7})`;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+  }
+  function loop(t) {
+    if (!motionOn() || document.hidden) { raf = 0; return; }
+    draw(t, false);
+    raf = requestAnimationFrame(loop);
+  }
+  function play() { if (!raf && motionOn()) raf = requestAnimationFrame(loop); }
+  addEventListener("resize", size);
+  addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+  document.addEventListener("visibilitychange", play);
+  size(); play();
+  return { play };
+})();
+
+start().catch(() => gate("משהו השתבש. נסו לרענן."));
