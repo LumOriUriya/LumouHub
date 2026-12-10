@@ -234,6 +234,16 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .day-title { font-size: 1.15rem; color: var(--cyan); margin: 0 0 14px; font-weight: 600; }
 .task { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin: 0 0 14px; backdrop-filter: blur(10px); }
 .task-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fold-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; transition: background .2s; }
+.fold-btn:hover { background: var(--glass); }
+.fold-btn svg { transition: transform .2s; }
+.task.folded .fold-btn svg { transform: rotate(90deg); }
+.task.folded { padding-block: 12px; }
+.task-body { margin-top: 4px; }
+.task-head .task-check { flex: 1 1 0; min-width: 0; }
+.task-head:has(.fold-btn) { flex-wrap: nowrap; }
+.fold-count { white-space: nowrap; font-size: .9rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .fold-btn svg { transition: none; } }
 .task-check .check-txt { font-size: 1.12rem; font-weight: 700; }
 .task.done .task-check .check-txt { text-decoration: line-through; color: var(--muted); }
 .task-detail { color: var(--muted); margin: 8px 0 10px; }

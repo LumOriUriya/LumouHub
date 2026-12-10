@@ -323,24 +323,42 @@ function taskCard(t) {
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
   head.append(check("t-" + t.id, t.title, t.done, (v) => { art.classList.toggle("done", v); saveTask(t, { done: v }, st); renderCount(); }, "task-check"), st);
   art.append(head);
-  if (t.detail) art.append(el("p", "task-detail", t.detail));
+  const stops = Array.isArray(t.stops) ? t.stops : [];
+  const body = el("div", "task-body"); body.id = "tb-" + t.id;
+  if (stops.length) {
+    // City tours start collapsed; the arrow next to the checkbox opens them.
+    const tg = el("button", "fold-btn");
+    tg.type = "button"; tg.setAttribute("aria-controls", body.id);
+    const sync = (open) => { tg.setAttribute("aria-expanded", String(open)); tg.setAttribute("aria-label", (open ? "סגירת " : "פתיחת ") + t.title); body.hidden = !open; art.classList.toggle("folded", !open); };
+    tg.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    tg.addEventListener("click", () => sync(body.hidden));
+    head.prepend(tg);
+    sync(false);
+  }
+  art.append(body);
+  if (t.detail) body.append(el("p", "task-detail", t.detail));
   const link = safeUrl(t.link);
   if (link) {
     const a = el("a", "btn-line task-link", (t.link_label || "קישור") + " ↗");
     a.href = link; a.target = "_blank"; a.rel = "noopener";
     a.setAttribute("aria-label", (t.link_label || "קישור") + " (נפתח בכרטיסייה חדשה)");
-    art.append(a);
+    body.append(a);
   }
-  const stops = Array.isArray(t.stops) ? t.stops : [];
   if (stops.length) {
     const prog = el("p", "progress");
-    const upd = () => (prog.textContent = `ביקרנו ב-${stops.filter((s) => s.visited).length} מתוך ${stops.length}`);
+    const mini = el("span", "fold-count"); mini.setAttribute("aria-hidden", "true");
+    const upd = () => {
+      const n = stops.filter((s) => s.visited).length;
+      prog.textContent = `ביקרנו ב-${n} מתוך ${stops.length}`;
+      mini.textContent = `${n}/${stops.length}`;
+    };
     upd();
-    art.append(prog, stopsTable(t, stops, upd));
+    head.append(mini);
+    body.append(prog, stopsTable(t, stops, upd));
   }
   const tn = el("div", "task-note");
   tn.append(el("span", "task-note-lbl", "הערות למשימה:"), noteButton(t.title, t.note, (v, s2) => saveTask(t, { note: v }, s2)));
-  art.append(tn);
+  body.append(tn);
   return art;
 }
 function renderCount() { $("tasksCount").textContent = `(${TASKS.filter((t) => !t.done).length})`; }
