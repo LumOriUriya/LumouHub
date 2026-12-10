@@ -15,7 +15,7 @@
   <title>LumOU · מרכז</title>
   <link rel="icon" href="img/icon.png" />
   <link rel="stylesheet" href="fonts/fonts.css" />
-  <link rel="stylesheet" href="hub.css" />
+  <link rel="stylesheet" href="hub.css?v=2" />
 </head>
 <body data-view="loading">
   <a class="skip" href="#main">דילוג לתוכן</a>
@@ -76,8 +76,8 @@
       </section>
 
       <nav class="tabs" aria-label="תצוגה">
-        <button class="tab" type="button" id="tabSites" data-tab="sites" aria-controls="viewSites">האתרים</button>
-        <button class="tab" type="button" id="tabTasks" data-tab="tasks" aria-controls="viewTasks">משימות <span class="tab-count" id="tasksCount"></span></button>
+        <button class="tab" type="button" id="tabSites" data-tab="sites" aria-controls="viewSites"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>האתרים</button>
+        <button class="tab" type="button" id="tabTasks" data-tab="tasks" aria-controls="viewTasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>משימות <span class="tab-count" id="tasksCount"></span></button>
       </nav>
 
       <section class="sites" id="viewSites" aria-labelledby="sitesTitle">
@@ -114,6 +114,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-  <script src="hub.js"></script>
+  <script src="hub.js?v=2"></script>
 </body>
 </html>

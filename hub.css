@@ -215,11 +215,17 @@ html[data-motion="off"] .card { animation: none; transform: none; }
   .gate-card { padding: 34px 22px 26px; }
 }
 
-/* ---------- tabs ---------- */
-.tabs { display: flex; gap: 10px; margin: 8px 0 26px; flex-wrap: wrap; }
-.tab { font: inherit; font-weight: 600; color: var(--muted); background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 9px 20px; cursor: pointer; }
-.tab[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--grad); }
-.tab-count { font-weight: 400; opacity: .85; }
+/* ---------- tabs: a big segmented switch ---------- */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 34px; padding: 6px; max-width: 560px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 20px; backdrop-filter: blur(12px); }
+.tab { font: inherit; font-size: 1.15rem; font-weight: 700; color: var(--muted); background: transparent; border: 0; border-radius: 15px;
+  padding: 16px 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: background .25s, color .25s; }
+.tab:hover { color: var(--ink); background: rgba(120, 150, 255, .08); }
+.tab[aria-pressed="true"] { color: #fff; background: var(--grad); box-shadow: 0 8px 26px rgba(74, 125, 255, .35); }
+.tab svg { width: 22px; height: 22px; flex: none; }
+.tab-count { font-size: .9rem; font-weight: 700; min-width: 26px; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .18); }
+.tab-count:empty { display: none; }
+@media (max-width: 520px) { .tabs { max-width: none; } .tab { font-size: 1.05rem; padding: 14px 10px; } }
 
 /* ---------- tasks ---------- */
 .tasks h1 { margin: 0 0 4px; font-size: clamp(1.6rem, 3vw, 2.2rem); }

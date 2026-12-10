@@ -287,7 +287,7 @@ function renderTasks() {
   const open = TASKS.filter((t) => !t.done).length;
   $("tasksCount").textContent = TASKS.length ? `(${open})` : "";
   $("tasksMsg").hidden = TASKS.length > 0;
-  $("tasksMsg").textContent = TASKS.length ? "" : "אין עדיין משימות. (אם זו הפעם הראשונה: להריץ את קובץ המשימות במסד הנתונים.)";
+  $("tasksMsg").textContent = TASKS.length ? "" : "המשימות עוד לא נטענו: צריך להריץ ב-SQL Editor את הקובץ שבלוח (מבנה המשימות והנתונים). אחרי ההרצה מרעננים את הדף.";
   const days = [...new Set(TASKS.map((t) => t.day))];
   $("taskDays").replaceChildren(...days.map((day) => {
     const sec = el("section", "day");
