@@ -262,18 +262,37 @@ async function persist(fn, args, status) {
     status.textContent = "לא נשמר. נסו שוב"; status.className = "save err"; say("השמירה נכשלה");
   }
 }
-function noteBox(id, label, value, onSave) {
-  const wrap = el("div", "note");
-  const lab = el("label", null, label); lab.htmlFor = id;
-  const ta = el("textarea"); ta.id = id; ta.rows = 2; ta.maxLength = 4000; ta.value = value || "";
+// A note is a button ("כתוב הערה" or the note itself); clicking it opens a dialog to type the text.
+function noteButton(title, value, onSave) {
+  const wrap = el("div", "note-cell");
+  const btn = el("button", "note-btn"); btn.type = "button";
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
-  let timer = 0, last = ta.value;
-  const flush = () => { clearTimeout(timer); if (ta.value !== last) { last = ta.value; onSave(ta.value, st); } };
-  ta.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(flush, 900); });
-  ta.addEventListener("blur", flush);
-  wrap.append(lab, ta, st);
+  const show = (v) => {
+    btn.classList.toggle("empty", !v);
+    btn.textContent = v || "כתוב הערה";
+    btn.setAttribute("aria-label", (v ? "עריכת הערה: " : "כתיבת הערה: ") + title);
+  };
+  show(value);
+  btn.addEventListener("click", () => openNote(title, value, (v) => { value = v; show(v); onSave(v, st); }, btn));
+  wrap.append(btn, st);
   return wrap;
 }
+let noteCb = null, noteFrom = null;
+function openNote(title, value, cb, from) {
+  noteCb = cb; noteFrom = from;
+  $("noteTitle").textContent = title;
+  $("noteText").value = value || "";
+  $("noteDlg").showModal();
+  $("noteText").focus();
+}
+$("noteForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("noteText").value.trim();
+  $("noteDlg").close();
+  if (noteCb) noteCb(v);
+});
+$("noteCancel").addEventListener("click", () => $("noteDlg").close());
+$("noteDlg").addEventListener("close", () => { if (noteFrom) noteFrom.focus(); noteCb = null; });
 function check(id, label, checked, onChange, cls) {
   const lab = el("label", "check " + (cls || ""));
   const cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!checked;
@@ -317,38 +336,57 @@ function taskCard(t) {
     const prog = el("p", "progress");
     const upd = () => (prog.textContent = `ביקרנו ב-${stops.filter((s) => s.visited).length} מתוך ${stops.length}`);
     upd();
-    const ol = el("ol", "stops");
-    ol.append(...stops.map((s) => stopItem(s, upd)));
-    art.append(prog, ol);
+    art.append(prog, stopsTable(t, stops, upd));
   }
-  art.append(noteBox("tn-" + t.id, "הערות למשימה", t.note, (v, s2) => saveTask(t, { note: v }, s2)));
+  const tn = el("div", "task-note");
+  tn.append(el("span", "task-note-lbl", "הערות למשימה:"), noteButton(t.title, t.note, (v, s2) => saveTask(t, { note: v }, s2)));
+  art.append(tn);
   return art;
 }
 function renderCount() { $("tasksCount").textContent = `(${TASKS.filter((t) => !t.done).length})`; }
 
-function stopItem(s, upd) {
-  const li = el("li", "stop" + (s.visited ? " visited" : ""));
-  const top = el("div", "stop-top");
+const COLS = ["ביקרנו", "שם העסק", "כתובת", "טלפון", "ציון", "ביקורות", "הערה"];
+function stopsTable(t, stops, upd) {
+  const city = (t.title.split("·").pop() || "").trim();
+  const wrap = el("div", "table-wrap");
+  const table = el("table", "stops-table");
+  const cap = el("caption", "sr", "עסקים במשימה: " + t.title);
+  const thead = el("thead"), hr = el("tr");
+  COLS.forEach((c) => { const th = el("th", null, c); th.scope = "col"; hr.append(th); });
+  thead.append(hr);
+  const tbody = el("tbody");
+  tbody.append(...stops.map((s) => stopRow(s, city, upd)));
+  table.append(cap, thead, tbody);
+  wrap.append(table);
+  return wrap;
+}
+function stopRow(s, city, upd) {
+  const tr = el("tr", s.visited ? "visited" : "");
+  const td = (label, ...kids) => { const c = el("td"); c.dataset.label = label; c.append(...kids); return c; };
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
-  const name = el("div", "stop-name");
-  name.append(el("b", null, s.name));
-  if (s.tag) name.append(el("span", "tag", s.tag));
-  top.append(name, check("s-" + s.id, "ביקרנו שם", s.visited, (v) => { li.classList.toggle("visited", v); saveStop(s, { visited: v }, st); upd(); }, "visit"), st);
-  li.append(top);
-  const meta = el("p", "stop-meta");
-  const bits = [];
-  if (s.address) bits.push(el("span", null, s.address));
-  const rv = s.rating != null ? `★ ${Number(s.rating).toFixed(1)}` : "אין ציון";
-  bits.push(el("span", null, rv + " · " + (s.reviews ? `${s.reviews} ביקורות` : "ביקורות: לא ידוע")));
-  if (s.phone) {
-    const a = el("a", null, s.phone); a.href = "tel:" + s.phone.replace(/\D/g, ""); a.dir = "ltr";
-    bits.push(a);
-  }
-  bits.forEach((b, i) => { if (i) meta.append(" · "); meta.append(b); });
-  li.append(meta);
-  if (s.info) li.append(el("p", "stop-info", s.info));
-  li.append(noteBox("sn-" + s.id, "הערות על " + s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2)));
-  return li;
+  const cb = el("input"); cb.type = "checkbox"; cb.className = "visit-cb"; cb.checked = !!s.visited;
+  cb.setAttribute("aria-label", "ביקרנו ב" + s.name);
+  cb.addEventListener("change", () => { tr.classList.toggle("visited", cb.checked); saveStop(s, { visited: cb.checked }, st); upd(); });
+  const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.name, s.address, city].filter(Boolean).join(" "));
+  const name = el("a", "stop-link", s.name);
+  name.href = maps; name.target = "_blank"; name.rel = "noopener";
+  name.setAttribute("aria-label", s.name + ", בגוגל מפות (נפתח בכרטיסייה חדשה)");
+  const nameCell = el("div", "name-cell"); nameCell.append(name);
+  if (s.tag) nameCell.append(el("span", "tag", s.tag));
+  if (s.info) nameCell.append(el("small", "stop-info", s.info));
+  let phone = el("span", "muted", "—");
+  if (s.phone) { phone = el("a", "phone", s.phone); phone.href = "tel:" + s.phone.replace(/\D/g, ""); phone.dir = "ltr"; }
+  const visitCell = el("label", "visit"); visitCell.append(cb, el("span", "visit-txt", "ביקרנו"), st);
+  tr.append(
+    td("ביקרנו", visitCell),
+    td("שם העסק", nameCell),
+    td("כתובת", document.createTextNode(s.address || "—")),
+    td("טלפון", phone),
+    td("ציון", el("span", "score", s.rating != null ? "★ " + Number(s.rating).toFixed(1) : "—")),
+    td("ביקורות", document.createTextNode(s.reviews ? String(s.reviews) : "לא ידוע")),
+    td("הערה", noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2))),
+  );
+  return tr;
 }
 
 /* ---------------- motion control ---------------- */

@@ -15,7 +15,7 @@
   <title>LumOU · מרכז</title>
   <link rel="icon" href="img/icon.png" />
   <link rel="stylesheet" href="fonts/fonts.css" />
-  <link rel="stylesheet" href="hub.css?v=2" />
+  <link rel="stylesheet" href="hub.css?v=4" />
 </head>
 <body data-view="loading">
   <a class="skip" href="#main">דילוג לתוכן</a>
@@ -113,7 +113,20 @@
     </footer>
   </div>
 
+  <!-- NOTE DIALOG -->
+  <dialog class="note-dlg" id="noteDlg" aria-labelledby="noteTitle">
+    <form id="noteForm" method="dialog">
+      <h2 id="noteTitle">הערה</h2>
+      <label class="sr" for="noteText">טקסט ההערה</label>
+      <textarea id="noteText" rows="7" maxlength="4000" placeholder="כתבו כאן…"></textarea>
+      <div class="note-actions">
+        <button class="btn" type="submit">שמירה</button>
+        <button class="btn-ghost" type="button" id="noteCancel">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-  <script src="hub.js?v=2"></script>
+  <script src="hub.js?v=3"></script>
 </body>
 </html>
