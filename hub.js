@@ -383,7 +383,7 @@ function stopRow(s, city, upd) {
     td("כתובת", document.createTextNode(s.address || "—")),
     td("טלפון", phone),
     td("ציון", el("span", "score", s.rating != null ? "★ " + Number(s.rating).toFixed(1) : "—")),
-    td("ביקורות", document.createTextNode(s.reviews ? String(s.reviews) : "לא ידוע")),
+    td("ביקורות", document.createTextNode(s.reviews === 0 ? "אין ביקורות" : s.reviews ? String(s.reviews) : "לא ידוע")),
     td("הערה", noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2))),
   );
   return tr;
