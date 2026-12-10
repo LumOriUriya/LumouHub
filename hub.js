@@ -83,8 +83,6 @@ function enter(user, res) {
   const meta = user.user_metadata || {};
   const first = (meta.full_name || meta.name || "").trim().split(/\s+/)[0];
   const name = res.name && res.name !== "LumOU" ? res.name : first || "צוות LumOU";
-  $("helloText").textContent = greeting() + ", ";
-  $("helloName").textContent = name;
   $("meMail").textContent = user.email || "";
   const av = safeUrl(meta.avatar_url || meta.picture);
   if (av) { $("avatar").src = av; $("avatar").referrerPolicy = "no-referrer"; $("avatar").hidden = false; }
@@ -166,7 +164,7 @@ function card(s, i) {
 
   const body = el("div", "body");
   body.append(el("span", "grp", s.grp));
-  const h3 = el("h3");
+  const h3 = el("h2");
   const a = el("a", null, s.title);
   if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
   h3.append(a);

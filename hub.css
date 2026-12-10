@@ -67,7 +67,7 @@ body:not([data-view="loading"]) .loader { display: none; }
   animation: rise .9s var(--ease) both;
 }
 .logo-big { width: 230px; height: auto; margin: -6px auto 6px; filter: drop-shadow(0 0 30px rgba(70, 140, 255, .35)); }
-.eyebrow { margin: 0 0 6px; font-size: 12px; letter-spacing: .34em; color: #8fa0ff; font-weight: 500; }
+.eyebrow { margin: 0 0 14px; font-size: 12px; letter-spacing: .34em; color: #8fa0ff; font-weight: 500; }
 .gate-title { margin: 0; font-size: clamp(30px, 6vw, 40px); font-weight: 800; line-height: 1.15; }
 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gate-sub { color: var(--muted); margin: 12px auto 28px; max-width: 34ch; }
@@ -123,7 +123,7 @@ main#main { padding: 0 clamp(16px, 4vw, 48px) 40px; max-width: 1400px; margin: 0
 .stats span { color: var(--muted); font-size: 14px; }
 
 .sites-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 700; }
+h1#sitesTitle, h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 700; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   font: 500 15px Heebo, sans-serif; color: var(--muted); background: transparent;
@@ -176,9 +176,9 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 
 .body { position: relative; z-index: 4; padding: 18px 22px 22px; margin-top: -34px; }
 .grp { color: #8fd8ff; font-size: 13px; font-weight: 600; letter-spacing: .04em; }
-.card h3 { margin: 2px 0 4px; font-size: 22px; font-weight: 700; line-height: 1.25; }
-.card h3 a { text-decoration: none; }
-.card h3 a::after { content: ""; position: absolute; inset: 0; z-index: -1; } /* whole card opens the site */
+.card h2 { margin: 2px 0 4px; font-size: 22px; font-weight: 700; line-height: 1.25; }
+.card h2 a { text-decoration: none; }
+.card h2 a::after { content: ""; position: absolute; inset: 0; z-index: -1; } /* whole card opens the site */
 .sub { margin: 0; color: var(--muted); font-size: 15px; }
 .host { margin: 10px 0 0; font-size: 12.5px; color: #7f8ab5; font-family: ui-monospace, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; gap: 10px; margin-top: 16px; position: relative; z-index: 5; }
