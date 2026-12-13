@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 20;
+const BUILD = 23;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -401,10 +401,16 @@ for (const b of document.querySelectorAll("#statusFilter .chip")) b.addEventList
 });
 // A task may have subtasks (table rows; for a city tour they are the businesses). A task with subtasks is
 // done when all of them are done; ticking the task itself ticks all its subtasks (and unticking, unticks).
-const liveStops = (t) => (Array.isArray(t.stops) ? t.stops : []).filter((s) => !s.removed);
+// Subtasks nest: a subtask may have its own subtasks (parent_id), to any depth, with the same rules.
+const allStops = (t) => (Array.isArray(t.stops) ? t.stops : []);
+const kids = (t, parentId) => allStops(t).filter((x) => !x.removed && (x.parent_id || null) === (parentId || null));
+const liveStops = (t) => kids(t, null);
+const subDone = (t, s) => !!s.visited || (kids(t, s.id).length > 0 && kids(t, s.id).every((c) => subDone(t, c)));
+const below = (t, s) => kids(t, s.id).flatMap((c) => [c, ...below(t, c)]);
+const above = (t, s) => { const out = []; let p = s.parent_id; while (p) { const x = allStops(t).find((y) => y.id === p); if (!x) break; out.push(x); p = x.parent_id; } return out; };
 const isTour = (t) => liveStops(t).length > 0;
 // Done = marked done, or (with subtasks) every subtask done. A task marked done before it had subtasks stays done.
-const isDone = (t) => !!t.done || (isTour(t) && liveStops(t).every((s) => s.visited));
+const isDone = (t) => !!t.done || (isTour(t) && liveStops(t).every((s) => subDone(t, s)));
 const liveTasks = () => TASKS.filter((t) => !t.removed);
 const matches = (t) => (STATUS === "done" ? isDone(t) : !isDone(t));
 function renderTasks() {
@@ -434,7 +440,7 @@ function taskCard(t) {
   head.append(check("t-" + t.id, t.title, isDone(t), async (v) => {
     art.classList.toggle("done", v);
     // Ticking the task ticks every subtask under it (unticking unticks them). Remember the old state for undo.
-    const before = liveStops(t).map((x) => [x, !!x.visited]);
+    const before = allStops(t).filter((x) => !x.removed).map((x) => [x, !!x.visited]);
     for (const [x, was] of before) if (was !== v) saveStop(x, { visited: v }, el("span"));
     await saveTask(t, { done: v }, st);
     // The task no longer fits the filter: let the tick show for a moment, then hide it, with a way back.
@@ -448,20 +454,36 @@ function taskCard(t) {
   }, "task-check"), st);
   art.append(head);
   const stops = liveStops(t);
-  const tour = isTour(t);
   const body = el("div", "task-body"); body.id = "tb-" + t.id;
-  if (tour) {
-    // Tasks with subtasks start collapsed; the arrow next to the checkbox opens them.
+  {
+    // Every task starts collapsed; the arrow beside its name opens it.
     const tg = el("button", "fold-btn");
     tg.type = "button"; tg.setAttribute("aria-controls", body.id);
     const sync = (open) => { tg.setAttribute("aria-expanded", String(open)); tg.setAttribute("aria-label", (open ? "סגירת " : "פתיחת ") + t.title); body.hidden = !open; art.classList.toggle("folded", !open); };
     tg.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     tg.addEventListener("click", () => sync(body.hidden));
-    head.prepend(tg);
+    head.querySelector(".task-check").after(tg);
     sync(false);
   }
+  const marks = el("span", "sub-marks"); marks.setAttribute("aria-hidden", "true");
+  if (t.tag) marks.append(el("span", "tag", t.tag));
+  if (t.note) marks.append(el("span", "sub-mark", "📝"));
+  if ((t.photos || []).length) marks.append(el("span", "sub-mark", "📷 " + t.photos.length));
+  head.append(marks);
   art.append(body);
   if (t.detail) body.append(el("p", "task-detail", t.detail));
+  // A shop (a task with an address or phone): its facts, like on a subtask.
+  const facts = el("div", "sub-facts");
+  if (t.address) {
+    const a = el("a", "stop-link", t.address + (t.city ? ", " + t.city : "") + " ↗");
+    a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([t.title, t.address, t.city].filter(Boolean).join(" "));
+    a.target = "_blank"; a.rel = "noopener";
+    a.setAttribute("aria-label", t.title + ", " + t.address + ", בגוגל מפות (נפתח בכרטיסייה חדשה)");
+    facts.append(a);
+  }
+  if (t.phone) { const ph = el("a", "phone", t.phone); ph.href = "tel:" + t.phone.replace(/\D/g, ""); ph.dir = "ltr"; facts.append(ph); }
+  if (t.rating != null) facts.append(el("span", "score", "★ " + Number(t.rating).toFixed(1) + (t.reviews != null ? ` · ${t.reviews === 0 ? "אין ביקורות" : t.reviews + " ביקורות"}` : "")));
+  if (facts.childNodes.length) body.append(facts);
   const link = safeUrl(t.link);
   if (link) {
     const a = el("a", "btn-line task-link", (t.link_label || "קישור") + " ↗");
@@ -473,7 +495,7 @@ function taskCard(t) {
     const prog = el("p", "progress");
     const mini = el("span", "fold-count"); mini.setAttribute("aria-hidden", "true");
     const upd = () => {
-      const n = stops.filter((s) => s.visited).length;
+      const n = stops.filter((x) => subDone(t, x)).length;
       prog.textContent = `בוצעו ${n} מתוך ${stops.length}`;
       mini.textContent = `${n}/${stops.length}`;
     };
@@ -499,7 +521,7 @@ function taskCard(t) {
       });
     } catch (e) { banner("המחיקה לא נשמרה (כנראה אין חיבור). נסו שוב."); }
   });
-  const foot = el("div", "task-foot"); foot.append(tn, del);
+  const foot = el("div", "task-foot"); foot.append(tn, photoCell(t, "task"), editButton(t, "task", "עריכת המשימה"), del);
   body.append(foot);
   return art;
 }
@@ -515,45 +537,58 @@ function renderCount() { $("tasksCount").textContent = `(${liveTasks().filter((t
 // with everything else (details, address, phone, rating, note, photos, delete).
 const ARROW = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const OPEN_SUBS = new Set();   // subtasks left open survive a re-draw
-function subtaskList(t, stops, upd) {
+function subtaskList(t, stops, upd, ofName) {
   const city = (t.title.split("·").pop() || "").trim();
   const ul = el("ul", "subtasks");
-  ul.setAttribute("aria-label", "תתי משימות של: " + t.title);
+  ul.setAttribute("aria-label", "תתי משימות של: " + (ofName || t.title));
   ul.append(...stops.map((s) => subtaskItem(s, city, upd, t)));
   return ul;
 }
+// Tick or untick a subtask: its own subtasks follow; unticking also unticks the ones above it and the task.
+async function setSub(t, s, v, st) {
+  const snap = [...allStops(t).map((x) => [x, !!x.visited]), [t, !!t.done]];
+  const was = isDone(t);
+  for (const x of [s, ...below(t, s)]) if (!!x.visited !== v) await saveStop(x, { visited: v }, x === s ? st : el("span"));
+  if (!v) {
+    for (const x of above(t, s)) if (x.visited) await saveStop(x, { visited: false }, el("span"));
+    if (t.done) await saveTask(t, { done: false }, el("span"));
+  }
+  const now = isDone(t);
+  if (now !== was && !t.done && now) saveTask(t, { done: true }, el("span"));
+  const restore = async () => {
+    for (const [x, old] of snap) {
+      if (x === t) { if (!!t.done !== old) await saveTask(t, { done: old }, el("span")); }
+      else if (!!x.visited !== old) await saveStop(x, { visited: old }, el("span"));
+    }
+    rerenderTasks();
+  };
+  if (now === was) { rerenderTasks(); return; }
+  // The task changes status, and moves to that list: show the tick for a moment, then move it, with a way back.
+  setTimeout(() => {
+    rerenderTasks(); say(now ? "המשימה בוצעה" : "המשימה חזרה לביצוע");
+    undoBar(`"${t.title}" ${now ? "בוצעה" : "חזרה לביצוע"}.`, restore, "ביטול");
+  }, 700);
+}
 function subtaskItem(s, city, upd, t) {
-  const li = el("li", "subtask" + (s.visited ? " visited" : ""));
+  const done = subDone(t, s);
+  const li = el("li", "subtask" + (done ? " visited" : ""));
   const head = el("div", "sub-head");
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
   // The tick is only the box; the name (and the arrow beside it) opens the subtask.
   const lab = el("label", "check sub-check");
-  const cb = el("input"); cb.type = "checkbox"; cb.className = "visit-cb"; cb.checked = !!s.visited;
+  const cb = el("input"); cb.type = "checkbox"; cb.className = "visit-cb"; cb.checked = done;
   cb.setAttribute("aria-label", "בוצע: " + s.name);
   const box = el("span", "box"); box.setAttribute("aria-hidden", "true");
   lab.append(cb, box);
   const nameBtn = el("button", "sub-name"); nameBtn.type = "button";
   nameBtn.append(el("span", "check-txt", s.name));
-  cb.addEventListener("change", async () => {
-    const was = isDone(t);
-    if (!cb.checked && t.done) t.done = false;   // a subtask undone: the task is no longer done
-    li.classList.toggle("visited", cb.checked);
-    await saveStop(s, { visited: cb.checked }, st); upd(); renderCount();
-    const now = isDone(t);
-    if (now === was) return;
-    // The last subtask was done (or one was undone): the task changes status, and moves to that list.
-    saveTask(t, { done: now }, el("span"));
-    setTimeout(() => {
-      rerenderTasks(); say(now ? "המשימה בוצעה" : "המשימה חזרה לביצוע");
-      undoBar(`"${t.title}" ${now ? "בוצעה" : "חזרה לביצוע"}.`, async () => {
-        await saveStop(s, { visited: !cb.checked }, el("span")); saveTask(t, { done: was }, el("span")); rerenderTasks();
-      }, "ביטול");
-    }, 700);
-  });
+  cb.addEventListener("change", () => { li.classList.toggle("visited", cb.checked); setSub(t, s, cb.checked, st); });
   const marks = el("span", "sub-marks"); marks.setAttribute("aria-hidden", "true");
   if (s.tag) marks.append(el("span", "tag", s.tag));
   if (s.note) marks.append(el("span", "sub-mark", "📝"));
   if ((s.photos || []).length) marks.append(el("span", "sub-mark", "📷 " + s.photos.length));
+  const ch = kids(t, s.id);
+  if (ch.length) marks.append(el("span", "sub-mark sub-count", `${ch.filter((c) => subDone(t, c)).length}/${ch.length}`));
   const body = el("div", "sub-body"); body.id = "sb-" + s.id;
   const tg = el("button", "fold-btn sub-fold"); tg.type = "button"; tg.innerHTML = ARROW;
   tg.setAttribute("aria-controls", body.id);
@@ -584,33 +619,77 @@ function subtaskItem(s, city, upd, t) {
   if (facts.childNodes.length) body.append(facts);
   const note = el("div", "task-note");
   note.append(el("span", "task-note-lbl", "הערה:"), noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2)));
-  const tools = el("div", "sub-tools"); tools.append(photoCell(s), removeButton(s, t));
-  body.append(note, tools);
+  if (ch.length) body.append(subtaskList(t, ch, upd, s.name));
+  const addSub = el("button", "btn-line add-stop add-sub", "+ תת-משימה ל" + s.name); addSub.type = "button";
+  addSub.addEventListener("click", () => openAdd(t, addSub, s));
+  const tools = el("div", "sub-tools"); tools.append(photoCell(s), editButton(s, "stop", "עריכה"), removeButton(s, t));
+  body.append(addSub, note, tools);
   sync(OPEN_SUBS.has(s.id));
   li.append(head, body);
   return li;
 }
 
 /* ---------------- add / delete a business ---------------- */
-let addTask = null, addFrom = null;
-function openAdd(t, from) {
-  addTask = t; addFrom = from;
-  $("addTitle").textContent = "הוספת תת-משימה · " + t.title;
+let addTask = null, addFrom = null, addParent = null, addEdit = null;
+function openAdd(t, from, parent) {
+  addTask = t; addFrom = from; addParent = parent || null; addEdit = null;
+  $("addTitle").textContent = "הוספת תת-משימה · " + (parent ? parent.name : t.title);
+  $("addSubmit").textContent = "הוספה"; $("addNameLbl").textContent = "מה צריך לעשות, או שם העסק (חובה)";
   for (const id of ["addName", "addAddress", "addPhone", "addInfo"]) $(id).value = "";
   $("addMsg").textContent = "";
   $("addDlg").showModal();
   $("addName").focus();
 }
+// Edit a task's or a subtask's name and details, in the same form.
+function openEdit(obj, kind, from) {
+  addEdit = { obj, kind }; addFrom = from;
+  const name = kind === "task" ? obj.title : obj.name;
+  $("addTitle").textContent = (kind === "task" ? "עריכת המשימה · " : "עריכת תת-המשימה · ") + name;
+  $("addSubmit").textContent = "שמירה"; $("addNameLbl").textContent = (kind === "task" ? "שם המשימה" : "שם תת-המשימה") + " (חובה)";
+  $("addName").value = name || ""; $("addAddress").value = obj.address || ""; $("addPhone").value = obj.phone || "";
+  $("addInfo").value = (kind === "task" ? obj.detail : obj.info) || "";
+  $("addMsg").textContent = "";
+  $("addDlg").showModal(); $("addName").focus(); $("addName").select();
+}
+function editButton(obj, kind, label) {
+  const b = el("button", "btn-line edit-btn", label); b.type = "button";
+  b.setAttribute("aria-label", label + ": " + (kind === "task" ? obj.title : obj.name));
+  b.addEventListener("click", () => openEdit(obj, kind, b));
+  return b;
+}
+async function saveEdit() {
+  const { obj, kind } = addEdit;
+  const name = $("addName").value.trim();
+  if (!name) { $("addMsg").textContent = "השם לא יכול להיות ריק."; $("addName").focus(); return; }
+  const f = { address: $("addAddress").value.trim() || null, phone: $("addPhone").value.trim() || null };
+  const info = $("addInfo").value.trim() || null;
+  $("addMsg").textContent = "שומר…";
+  try {
+    const r = kind === "task"
+      ? await rpcSave("lumou_hub_task_edit", { p_id: obj.id, p_title: name, p_detail: info || "", p_address: f.address || "", p_phone: f.phone || "" })
+      : await rpcSave("lumou_hub_stop_edit", { p_id: obj.id, p_name: name, p_info: info || "", p_address: f.address || "", p_phone: f.phone || "" });
+    if (!r) throw new Error("not saved");
+    Object.assign(obj, f, kind === "task" ? { title: name, detail: info } : { name, info });
+    if (kind !== "task") OPEN_SUBS.add(obj.id);
+    $("addDlg").close(); addFrom = null;
+    rerenderTasks(); say("נשמר");
+  } catch (err) { $("addMsg").textContent = "השמירה נכשלה (כנראה אין חיבור). נסו שוב."; }
+}
 $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (addEdit) return saveEdit();
   const name = $("addName").value.trim();
   if (!name) { $("addMsg").textContent = "צריך לכתוב מה התת-משימה."; $("addName").focus(); return; }
   $("addMsg").textContent = "מוסיף…";
   try {
     const row = await rpcSave("lumou_hub_stop_add", { p_task_id: addTask.id, p_name: name, p_address: $("addAddress").value,
-      p_phone: $("addPhone").value, p_info: $("addInfo").value });
-    addTask.stops.push(typeof row === "object" ? row : { id: "m-" + Date.now(), name, address: $("addAddress").value.trim(),
+      p_phone: $("addPhone").value, p_info: $("addInfo").value, p_parent_id: addParent ? addParent.id : null });
+    if (!Array.isArray(addTask.stops)) addTask.stops = [];
+    addTask.stops.push(typeof row === "object" ? row : { id: "m-" + Date.now(), parent_id: addParent ? addParent.id : null, name, address: $("addAddress").value.trim(),
       phone: $("addPhone").value.trim(), info: $("addInfo").value.trim(), tag: null, note: "", photos: [] });
+    // Adding under a subtask un-does it (and the ones above it, and the task): there is new work.
+    if (addParent) { for (const x of [addParent, ...above(addTask, addParent)]) if (x.visited) saveStop(x, { visited: false }, el("span")); OPEN_SUBS.add(addParent.id); }
+    if (addTask.done) saveTask(addTask, { done: false }, el("span"));
     $("addDlg").close();
     rerenderTasks(); say("התת-משימה נוספה");
     document.querySelector(`#taskDays .fold-btn[aria-controls="tb-${addTask.id}"][aria-expanded=false]`)?.click();
@@ -670,7 +749,8 @@ function undoBar(text, undo, label = "ביטול המחיקה") {
 /* ---------------- photos ---------------- */
 // Private bucket "lumou-hub": members only, shown through signed links that expire after an hour.
 const BUCKET = "lumou-hub", URLS = {};
-function photoCell(s) {
+const PHOTO_RPC = { stop: "lumou_hub_stop_photo", task: "lumou_hub_task_photo" };
+function photoCell(s, kind = "stop") {
   const wrap = el("div", "photo-cell");
   const list = el("div", "thumbs");
   for (const path of s.photos || []) {
@@ -685,7 +765,7 @@ function photoCell(s) {
     x.addEventListener("click", async () => {
       if (!confirm("למחוק את התמונה?")) return;
       try {
-        await rpcSave("lumou_hub_stop_photo", { p_id: s.id, p_path: path, p_add: false });
+        await rpcSave(PHOTO_RPC[kind], { p_id: s.id, p_path: path, p_add: false });
         s.photos = s.photos.filter((q) => q !== path);
         if (sb) sb.storage.from(BUCKET).remove([path]);
         rerenderTasks();
@@ -702,7 +782,7 @@ function photoCell(s) {
     const files = [...inp.files]; inp.value = "";
     for (const f of files) {
       st.textContent = "מעלה…"; st.className = "save";
-      try { await uploadPhoto(s, f); st.textContent = "עלתה ✓"; st.className = "save ok"; }
+      try { await uploadPhoto(s, f, kind); st.textContent = "עלתה ✓"; st.className = "save ok"; }
       catch (e) { st.textContent = "לא עלתה"; st.className = "save err"; banner("התמונה לא עלתה (כנראה אין קליטה). נסו שוב."); return; }
     }
     rerenderTasks(); say("התמונה עלתה");
@@ -722,7 +802,7 @@ async function shrink(file) {
   c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
   return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("encode"))), "image/jpeg", 0.82));
 }
-async function uploadPhoto(s, file) {
+async function uploadPhoto(s, file, kind = "stop") {
   const blob = await shrink(file);
   const path = `stops/${s.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   if (MOCK) { (MOCK.saves = MOCK.saves || []).push(["upload", path, blob.size]); URLS[path] = URL.createObjectURL(blob); }
@@ -731,7 +811,7 @@ async function uploadPhoto(s, file) {
     const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: false });
     if (error) throw error;
   }
-  await rpcSave("lumou_hub_stop_photo", { p_id: s.id, p_path: path, p_add: true });
+  await rpcSave(PHOTO_RPC[kind], { p_id: s.id, p_path: path, p_add: true });
   s.photos = [...(s.photos || []), path];
 }
 async function loadThumbs() {

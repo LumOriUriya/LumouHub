@@ -395,3 +395,16 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .subtask.visited .sub-name .check-txt { text-decoration: line-through; color: var(--muted); }
 .sub-name .check-txt { font-weight: 700; font-size: 1.02rem; }
 .sub-marks { margin-inline-start: auto; }
+.sub-body .subtasks { margin: 10px 0 8px; }
+.add-sub { font-size: .9rem; margin: 6px 0 4px; }
+.sub-count { color: var(--cyan); font-weight: 600; }
+.task-head .fold-btn { width: 38px; height: 38px; }
+.task-head .task-check { flex: 0 1 auto; }
+.task-head .sub-marks { margin-inline-start: auto; }
+.task.folded .fold-btn svg { transform: rotate(90deg); }
+
+/* edit buttons */
+.edit-btn { font-size: .85rem; padding: .45rem .9rem; }
+.task-foot .edit-btn { margin-inline-start: auto; }
+.task-foot .edit-btn + .task-del { margin-inline-start: 0; }
+.sub-tools .edit-btn { margin-inline-start: auto; }
