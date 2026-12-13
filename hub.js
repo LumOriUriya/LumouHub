@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 24;
+const BUILD = 25;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -312,6 +312,8 @@ async function rpcSave(fn, args) {
     else await sb.auth.getSession();
     const { data, error } = await sb.rpc(fn, args);
     if (!error && data) return data;
+    // The function is not in the DB yet: a script was not run. Say so, not "no connection".
+    if (error && error.code === "PGRST202") { const e = new Error("missing"); e.missing = true; throw e; }
   }
   throw new Error("not saved");
 }
@@ -675,7 +677,7 @@ async function saveEdit() {
     if (kind !== "task") OPEN_SUBS.add(obj.id);
     $("addDlg").close(); addFrom = null;
     rerenderTasks(); say("נשמר");
-  } catch (err) { $("addMsg").textContent = "השמירה נכשלה (כנראה אין חיבור). נסו שוב."; }
+  } catch (err) { $("addMsg").textContent = err.missing ? "העריכה עוד לא הופעלה במסד הנתונים: צריך להריץ את הסקריפט ב-SQL Editor (run-now-9) ולרענן." : "השמירה נכשלה (כנראה אין חיבור). נסו שוב."; }
 }
 $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
