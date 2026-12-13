@@ -8,6 +8,22 @@ const DB = {
   key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbHh1aWhzZnNtbnlwenZycHdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTUwMjMsImV4cCI6MjExMTg5MTAyM30.Y1mDdNGX3MtqXDED7kO2zLrP9juIHU2zxB2YaG1a4V4",
 };
 const $ = (id) => document.getElementById(id);
+
+/* ---------------- stay up to date ---------------- */
+// GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
+// than this file, reload once (when the page opens and whenever it comes back to the screen).
+const BUILD = 17;
+async function checkVersion() {
+  try {
+    const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
+    if (v > BUILD && sessionStorage.getItem("hubReloadedFor") !== String(v)) {
+      sessionStorage.setItem("hubReloadedFor", String(v));
+      location.reload();
+    }
+  } catch (e) {}
+}
+checkVersion();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
 const root = document.documentElement;
 const motionOn = () => root.dataset.motion !== "off";
 
