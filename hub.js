@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 23;
+const BUILD = 24;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -392,12 +392,14 @@ function check(id, label, checked, onChange, cls) {
 }
 
 // Status filter: "open" (לביצוע, the default) or "done" (בוצע). Done tasks stay in the DB.
-let STATUS = (() => { try { return localStorage.getItem("hubTaskStatus") === "done" ? "done" : "open"; } catch (e) { return "open"; } })();
+// Each chip turns on and off by itself; both on = every task. At least one stays on.
+let STATUS = (() => { try { const v = localStorage.getItem("hubTaskStatus"); return new Set(v === "done" ? ["done"] : v === "all" ? ["open", "done"] : ["open"]); } catch (e) { return new Set(["open"]); } })();
+const saveStatus = () => { try { localStorage.setItem("hubTaskStatus", STATUS.size === 2 ? "all" : [...STATUS][0]); } catch (e) {} };
 for (const b of document.querySelectorAll("#statusFilter .chip")) b.addEventListener("click", () => {
-  STATUS = b.dataset.status;
-  try { localStorage.setItem("hubTaskStatus", STATUS); } catch (e) {}
-  rerenderTasks();
-  say(STATUS === "done" ? "מוצגות משימות שבוצעו" : "מוצגות משימות לביצוע");
+  const k = b.dataset.status;
+  if (STATUS.has(k)) { if (STATUS.size === 1) return; STATUS.delete(k); } else STATUS.add(k);
+  saveStatus(); rerenderTasks();
+  say(STATUS.size === 2 ? "מוצגות כל המשימות" : STATUS.has("done") ? "מוצגות משימות שבוצעו" : "מוצגות משימות לביצוע");
 });
 // A task may have subtasks (table rows; for a city tour they are the businesses). A task with subtasks is
 // done when all of them are done; ticking the task itself ticks all its subtasks (and unticking, unticks).
@@ -412,7 +414,7 @@ const isTour = (t) => liveStops(t).length > 0;
 // Done = marked done, or (with subtasks) every subtask done. A task marked done before it had subtasks stays done.
 const isDone = (t) => !!t.done || (isTour(t) && liveStops(t).every((s) => subDone(t, s)));
 const liveTasks = () => TASKS.filter((t) => !t.removed);
-const matches = (t) => (STATUS === "done" ? isDone(t) : !isDone(t));
+const matches = (t) => STATUS.has(isDone(t) ? "done" : "open");
 function renderTasks() {
   const all = liveTasks();
   const open = all.filter((t) => !isDone(t)).length;
@@ -422,12 +424,12 @@ function renderTasks() {
   const doneN = all.length - open;
   $("statusFilter").hidden = !TASKS.length;
   for (const b of document.querySelectorAll("#statusFilter .chip")) {
-    b.setAttribute("aria-pressed", String(b.dataset.status === STATUS));
+    b.setAttribute("aria-pressed", String(STATUS.has(b.dataset.status)));
     b.textContent = (b.dataset.status === "done" ? "בוצע" : "לביצוע") + ` (${b.dataset.status === "done" ? doneN : open})`;
   }
   const shown = all.filter(matches);
   $("allDoneMsg").hidden = !(all.length && !shown.length);
-  $("allDoneMsg").textContent = STATUS === "done" ? "עוד אין משימות שבוצעו." : "כל המשימות בוצעו.";
+  $("allDoneMsg").textContent = !STATUS.has("open") ? "עוד אין משימות שבוצעו." : "כל המשימות בוצעו.";
   // One flat list (no day headings); order stays as the DB returns it (day, then sort).
   $("taskDays").replaceChildren(...shown.map(taskCard));
   loadThumbs();
@@ -715,7 +717,7 @@ $("taskForm").addEventListener("submit", async (e) => {
     const row = await rpcSave("lumou_hub_task_add", { p_title: title, p_detail: $("ntDetail").value });
     TASKS.push(typeof row === "object" ? row : { id: "m-" + Date.now(), day: "2026-12-13", title, detail: $("ntDetail").value.trim(), done: false, note: "", stops: [] });
     $("taskDlg").close();
-    if (STATUS !== "open") { STATUS = "open"; try { localStorage.setItem("hubTaskStatus", "open"); } catch (e2) {} }
+    if (!STATUS.has("open")) { STATUS.add("open"); saveStatus(); }
     rerenderTasks(); say("המשימה נוספה");
   } catch (err) { $("ntMsg").textContent = "ההוספה נכשלה (כנראה אין חיבור). נסו שוב."; }
 });
