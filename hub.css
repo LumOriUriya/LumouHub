@@ -347,6 +347,6 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .thumb-del { position: absolute; top: -8px; inset-inline-end: -8px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #ffb4c0; color: #2a0710; font-weight: 800; cursor: pointer; line-height: 1; }
 .photo-add { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--ink); border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; white-space: nowrap; width: fit-content; }
 .photo-add:hover, .photo-add:focus-within { border-color: var(--cyan); }
-.show-all { margin: 0 0 22px; font-size: 1rem; }
-.show-all[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+.status-filter { margin: 0 0 22px; }
+.status-filter .chip { font-size: 1rem; padding: 10px 20px; }
 .all-done { color: var(--cyan); font-size: 1.1rem; font-weight: 600; margin: 0 0 22px; }
