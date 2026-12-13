@@ -350,3 +350,16 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .status-filter { margin: 0 0 22px; }
 .status-filter .chip { font-size: 1rem; padding: 10px 20px; }
 .all-done { color: var(--cyan); font-size: 1.1rem; font-weight: 600; margin: 0 0 22px; }
+
+/* ---------- compact site cards (Uriya: about 40% lower) ---------- */
+.shot { aspect-ratio: 16 / 6; }
+.host { display: none; }   /* the address is on the "לאתר" button; keeps the card short */
+.body { padding: 10px 18px 14px; margin-top: -22px; }
+.grp { font-size: 12px; }
+.card h2 { font-size: 19px; margin: 0 0 2px; }
+.sub { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.actions { margin-top: 10px; }
+.card .btn, .card .btn-line { padding: 7px 14px; font-size: 14px; }
+.num { top: 10px; }
+.pill { top: 9px; }
