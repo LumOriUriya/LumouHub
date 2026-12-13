@@ -80,6 +80,8 @@ function el(tag, cls, text) {
 }
 
 let SITES = [];
+let SHOTS = {};   // repo -> version, from shots/manifest.json
+const shotsReady = fetch("shots/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((m) => (SHOTS = m || {})).catch(() => {});
 let filter = "הכול";
 
 function enter(user, res) {
@@ -92,6 +94,7 @@ function enter(user, res) {
   $("year").textContent = new Date().getFullYear();
 
   SITES = Array.isArray(res.sites) ? res.sites : [];
+  shotsReady.then(() => renderGrid());
   TASKS = Array.isArray(res.tasks) ? res.tasks : [];
   renderStats();
   renderChips();
@@ -155,12 +158,21 @@ function card(s, i) {
   li.style.setProperty("--i", i);
 
   const shot = el("div", "shot");
-  const img = safeUrl(s.image);
+  // Prefer tonight's screenshot of the live site (shots/<Repo>.webp, made by the "Site screenshots"
+  // workflow), then the image set in the DB, then the initials.
+  const repo = (String(s.url || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
+  const fresh = repo && SHOTS[repo] ? `shots/${repo}.webp?v=${SHOTS[repo]}` : null;
+  const img = fresh || safeUrl(s.image);
   if (img) {
-    if (s.image_fit === "contain") shot.classList.add("contain");
+    if (!fresh && s.image_fit === "contain") shot.classList.add("contain");
     const im = el("img");
     im.src = img; im.alt = ""; im.decoding = "async";
-    im.onerror = () => { im.remove(); shot.classList.remove("contain"); shot.classList.add("gen"); shot.append(el("span", "mono", initials(s.title))); };
+    const initialsOnly = () => { im.remove(); shot.classList.remove("contain"); shot.classList.add("gen"); shot.append(el("span", "mono", initials(s.title))); };
+    im.onerror = () => {
+      const db = safeUrl(s.image);
+      if (fresh && db && im.src.indexOf("/shots/") > -1) { im.src = db; if (s.image_fit === "contain") shot.classList.add("contain"); }
+      else initialsOnly();
+    };
     shot.append(im);
   } else {
     shot.classList.add("gen");
