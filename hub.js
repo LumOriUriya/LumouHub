@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 17;
+const BUILD = 18;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -478,7 +478,7 @@ function taskCard(t) {
     };
     upd();
     head.append(mini);
-    body.append(prog, stopsTable(t, stops, upd));
+    body.append(prog, subtaskList(t, stops, upd));
   }
   const add = el("button", "btn-line add-stop", "+ הוספת תת-משימה"); add.type = "button";
   add.setAttribute("aria-label", "הוספת תת-משימה ל" + t.title);
@@ -504,39 +504,34 @@ function taskCard(t) {
 }
 // Re-draw the tasks, keeping open the tours that were open.
 function rerenderTasks() {
-  const open = [...document.querySelectorAll("#taskDays .fold-btn[aria-expanded=true]")].map((b) => b.getAttribute("aria-controls"));
+  const open = [...document.querySelectorAll("#taskDays .task-head > .fold-btn[aria-expanded=true]")].map((b) => b.getAttribute("aria-controls"));
   renderTasks();
-  for (const id of open) document.querySelector(`#taskDays .fold-btn[aria-controls="${id}"]`)?.click();
+  for (const id of open) document.querySelector(`#taskDays .task-head > .fold-btn[aria-controls="${id}"]`)?.click();
 }
 function renderCount() { $("tasksCount").textContent = `(${liveTasks().filter((t) => !isDone(t)).length})`; }
 
-// Address / phone / rating columns show only when some subtask on this task has them (businesses do).
-const OPT = { "כתובת": (s) => s.address, "טלפון": (s) => s.phone, "ציון": (s) => s.rating != null, "ביקורות": (s) => s.rating != null || s.reviews != null };
-const colsFor = (stops) => ["בוצע", "שם", "כתובת", "טלפון", "ציון", "ביקורות", "הערה", "תמונות", "מחיקה"].filter((c) => !OPT[c] || stops.some(OPT[c]));
-function stopsTable(t, stops, upd) {
+// Each subtask (for a tour: each business) is its own row: a tick, its name, and an arrow that opens it
+// with everything else (details, address, phone, rating, note, photos, delete).
+const ARROW = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const OPEN_SUBS = new Set();   // subtasks left open survive a re-draw
+function subtaskList(t, stops, upd) {
   const city = (t.title.split("·").pop() || "").trim();
-  const cols = colsFor(stops);
-  const wrap = el("div", "table-wrap");
-  const table = el("table", "stops-table");
-  const cap = el("caption", "sr", "תתי משימות של: " + t.title);
-  const thead = el("thead"), hr = el("tr");
-  cols.forEach((c) => { const th = el("th", null, c); th.scope = "col"; hr.append(th); });
-  thead.append(hr);
-  const tbody = el("tbody");
-  tbody.append(...stops.map((s) => stopRow(s, city, upd, t, cols)));
-  table.append(cap, thead, tbody);
-  wrap.append(table);
-  return wrap;
+  const ul = el("ul", "subtasks");
+  ul.setAttribute("aria-label", "תתי משימות של: " + t.title);
+  ul.append(...stops.map((s) => subtaskItem(s, city, upd, t)));
+  return ul;
 }
-function stopRow(s, city, upd, t, cols) {
-  const tr = el("tr", s.visited ? "visited" : "");
-  const td = (label, ...kids) => { const c = el("td"); c.dataset.label = label; c.append(...kids); return c; };
+function subtaskItem(s, city, upd, t) {
+  const li = el("li", "subtask" + (s.visited ? " visited" : ""));
+  const head = el("div", "sub-head");
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
+  const lab = el("label", "check sub-check");
   const cb = el("input"); cb.type = "checkbox"; cb.className = "visit-cb"; cb.checked = !!s.visited;
-  cb.setAttribute("aria-label", "בוצע: " + s.name);
+  const box = el("span", "box"); box.setAttribute("aria-hidden", "true");
+  lab.append(cb, box, el("span", "check-txt", s.name));
   cb.addEventListener("change", async () => {
     const was = isDone(t);
-    tr.classList.toggle("visited", cb.checked);
+    li.classList.toggle("visited", cb.checked);
     await saveStop(s, { visited: cb.checked }, st); upd(); renderCount();
     const now = isDone(t);
     if (now === was) return;
@@ -544,38 +539,47 @@ function stopRow(s, city, upd, t, cols) {
     saveTask(t, { done: now }, el("span"));
     setTimeout(() => {
       rerenderTasks(); say(now ? "המשימה בוצעה" : "המשימה חזרה לביצוע");
-      undoBar(`"${t.title}" ${now ? "בוצע" : "חזר לביצוע"}.`, async () => {
+      undoBar(`"${t.title}" ${now ? "בוצעה" : "חזרה לביצוע"}.`, async () => {
         await saveStop(s, { visited: !cb.checked }, el("span")); saveTask(t, { done: was }, el("span")); rerenderTasks();
       }, "ביטול");
     }, 700);
   });
-  // A business (has an address or phone) links to Google Maps; a plain subtask is just its text.
-  let name;
-  if (s.address || s.phone) {
-    name = el("a", "stop-link", s.name);
-    name.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.name, s.address, city].filter(Boolean).join(" "));
-    name.target = "_blank"; name.rel = "noopener";
-    name.setAttribute("aria-label", s.name + ", בגוגל מפות (נפתח בכרטיסייה חדשה)");
-  } else name = el("span", "stop-name", s.name);
-  const nameCell = el("div", "name-cell"); nameCell.append(name);
-  if (s.tag) nameCell.append(el("span", "tag", s.tag));
-  if (s.info) nameCell.append(el("small", "stop-info", s.info));
-  let phone = el("span", "muted", "—");
-  if (s.phone) { phone = el("a", "phone", s.phone); phone.href = "tel:" + s.phone.replace(/\D/g, ""); phone.dir = "ltr"; }
-  const visitCell = el("label", "visit"); visitCell.append(cb, el("span", "visit-txt", "בוצע"), st);
-  const cells = {
-    "בוצע": () => visitCell,
-    "שם": () => nameCell,
-    "כתובת": () => document.createTextNode(s.address || "—"),
-    "טלפון": () => phone,
-    "ציון": () => el("span", "score", s.rating != null ? "★ " + Number(s.rating).toFixed(1) : "—"),
-    "ביקורות": () => document.createTextNode(s.reviews === 0 ? "אין ביקורות" : s.reviews ? String(s.reviews) : "לא ידוע"),
-    "הערה": () => noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2)),
-    "תמונות": () => photoCell(s),
-    "מחיקה": () => removeButton(s, t),
+  const marks = el("span", "sub-marks"); marks.setAttribute("aria-hidden", "true");
+  if (s.tag) marks.append(el("span", "tag", s.tag));
+  if (s.note) marks.append(el("span", "sub-mark", "📝"));
+  if ((s.photos || []).length) marks.append(el("span", "sub-mark", "📷 " + s.photos.length));
+  const body = el("div", "sub-body"); body.id = "sb-" + s.id;
+  const tg = el("button", "fold-btn sub-fold"); tg.type = "button"; tg.innerHTML = ARROW;
+  tg.setAttribute("aria-controls", body.id);
+  const sync = (open) => {
+    tg.setAttribute("aria-expanded", String(open));
+    tg.setAttribute("aria-label", (open ? "סגירת " : "פתיחת ") + s.name);
+    body.hidden = !open; li.classList.toggle("open", open);
+    if (open) OPEN_SUBS.add(s.id); else OPEN_SUBS.delete(s.id);
   };
-  tr.append(...cols.map((c) => td(c, cells[c]())));
-  return tr;
+  tg.addEventListener("click", () => sync(body.hidden));
+  head.append(lab, marks, st, tg);
+
+  // Inside: details, then the business facts that exist, note, photos, delete.
+  if (s.info) body.append(el("p", "sub-info", s.info));
+  const facts = el("div", "sub-facts");
+  if (s.address) {
+    const a = el("a", "stop-link", s.address + (city ? ", " + city : "") + " ↗");
+    a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.name, s.address, city].filter(Boolean).join(" "));
+    a.target = "_blank"; a.rel = "noopener";
+    a.setAttribute("aria-label", s.name + ", " + s.address + ", בגוגל מפות (נפתח בכרטיסייה חדשה)");
+    facts.append(a);
+  }
+  if (s.phone) { const ph = el("a", "phone", s.phone); ph.href = "tel:" + s.phone.replace(/\D/g, ""); ph.dir = "ltr"; facts.append(ph); }
+  if (s.rating != null) facts.append(el("span", "score", "★ " + Number(s.rating).toFixed(1) + (s.reviews != null ? ` · ${s.reviews === 0 ? "אין ביקורות" : s.reviews + " ביקורות"}` : "")));
+  if (facts.childNodes.length) body.append(facts);
+  const note = el("div", "task-note");
+  note.append(el("span", "task-note-lbl", "הערה:"), noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2)));
+  const tools = el("div", "sub-tools"); tools.append(photoCell(s), removeButton(s, t));
+  body.append(note, tools);
+  sync(OPEN_SUBS.has(s.id));
+  li.append(head, body);
+  return li;
 }
 
 /* ---------------- add / delete a business ---------------- */

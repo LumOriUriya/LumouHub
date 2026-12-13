@@ -371,3 +371,21 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .stop-name { font-weight: 700; }
 .task-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .task-del { font-size: .85rem; }
+
+/* ---------- subtasks: one row each, opens for details ---------- */
+.subtasks { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.subtask { border: 1px solid var(--line); border-radius: 14px; background: rgba(6, 10, 34, .55); }
+.subtask.visited { background: rgba(63, 216, 255, .07); }
+.subtask.visited .sub-check .check-txt { text-decoration: line-through; color: var(--muted); }
+.sub-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 6px; }
+.sub-check { flex: 1 1 0; min-width: 0; }
+.sub-check .check-txt { font-weight: 700; font-size: 1.02rem; }
+.sub-marks { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sub-mark { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.sub-fold { width: 36px; height: 36px; }
+.sub-fold svg { transition: transform .2s; }
+.subtask:not(.open) .sub-fold svg { transform: rotate(90deg); }
+.sub-body { padding: 0 14px 12px; border-top: 1px solid var(--line); }
+.sub-info { color: var(--muted); margin: 10px 0 6px; font-size: .92rem; }
+.sub-facts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 8px 0; }
+.sub-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 10px; }
