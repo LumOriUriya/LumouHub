@@ -363,3 +363,11 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .card .btn, .card .btn-line { padding: 7px 14px; font-size: 14px; }
 .num { top: 10px; }
 .pill { top: 9px; }
+.task-title { flex: 1 1 0; min-width: 0; margin: 0; font-size: 1.12rem; font-weight: 700; }
+.task.done .task-title { color: var(--muted); }
+.tasks-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 22px; }
+.tasks-bar .status-filter { margin: 0; }
+.new-task { font-size: 1rem; }
+.stop-name { font-weight: 700; }
+.task-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.task-del { font-size: .85rem; }

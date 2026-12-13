@@ -383,20 +383,27 @@ for (const b of document.querySelectorAll("#statusFilter .chip")) b.addEventList
   rerenderTasks();
   say(STATUS === "done" ? "מוצגות משימות שבוצעו" : "מוצגות משימות לביצוע");
 });
-const matches = (t) => (STATUS === "done" ? !!t.done : !t.done);
+// A task may have subtasks (table rows; for a city tour they are the businesses). A task with subtasks is
+// done when all of them are done; ticking the task itself ticks all its subtasks (and unticking, unticks).
+const liveStops = (t) => (Array.isArray(t.stops) ? t.stops : []).filter((s) => !s.removed);
+const isTour = (t) => liveStops(t).length > 0;
+const isDone = (t) => (isTour(t) ? liveStops(t).every((s) => s.visited) : !!t.done);
+const liveTasks = () => TASKS.filter((t) => !t.removed);
+const matches = (t) => (STATUS === "done" ? isDone(t) : !isDone(t));
 function renderTasks() {
-  const open = TASKS.filter((t) => !t.done).length;
-  $("tasksCount").textContent = TASKS.length ? `(${open})` : "";
+  const all = liveTasks();
+  const open = all.filter((t) => !isDone(t)).length;
+  $("tasksCount").textContent = all.length ? `(${open})` : "";
   $("tasksMsg").hidden = TASKS.length > 0;
   $("tasksMsg").textContent = TASKS.length ? "" : "המשימות עוד לא נטענו: צריך להריץ ב-SQL Editor את הקובץ שבלוח (מבנה המשימות והנתונים). אחרי ההרצה מרעננים את הדף.";
-  const doneN = TASKS.length - open;
+  const doneN = all.length - open;
   $("statusFilter").hidden = !TASKS.length;
   for (const b of document.querySelectorAll("#statusFilter .chip")) {
     b.setAttribute("aria-pressed", String(b.dataset.status === STATUS));
     b.textContent = (b.dataset.status === "done" ? "בוצע" : "לביצוע") + ` (${b.dataset.status === "done" ? doneN : open})`;
   }
-  const shown = TASKS.filter(matches);
-  $("allDoneMsg").hidden = !(TASKS.length && !shown.length);
+  const shown = all.filter(matches);
+  $("allDoneMsg").hidden = !(all.length && !shown.length);
   $("allDoneMsg").textContent = STATUS === "done" ? "עוד אין משימות שבוצעו." : "כל המשימות בוצעו.";
   // One flat list (no day headings); order stays as the DB returns it (day, then sort).
   $("taskDays").replaceChildren(...shown.map(taskCard));
@@ -404,24 +411,30 @@ function renderTasks() {
 }
 
 function taskCard(t) {
-  const art = el("article", "task" + (t.done ? " done" : ""));
+  const art = el("article", "task" + (isDone(t) ? " done" : ""));
   const head = el("div", "task-head");
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
-  head.append(check("t-" + t.id, t.title, t.done, async (v) => {
+  head.append(check("t-" + t.id, t.title, isDone(t), async (v) => {
     art.classList.toggle("done", v);
+    // Ticking the task ticks every subtask under it (unticking unticks them). Remember the old state for undo.
+    const before = liveStops(t).map((x) => [x, !!x.visited]);
+    for (const [x, was] of before) if (was !== v) saveStop(x, { visited: v }, el("span"));
     await saveTask(t, { done: v }, st);
     // The task no longer fits the filter: let the tick show for a moment, then hide it, with a way back.
     setTimeout(() => {
       rerenderTasks(); say(v ? "המשימה סומנה כבוצעה" : "המשימה חזרה לביצוע");
-      undoBar(`"${t.title}" ${v ? "סומנה כבוצעה" : "חזרה לביצוע"}.`, async () => { await saveTask(t, { done: !v }, el("span")); rerenderTasks(); }, "ביטול");
+      undoBar(`"${t.title}" ${v ? "סומנה כבוצעה" : "חזרה לביצוע"}.`, async () => {
+        for (const [x, was] of before) if (was !== v) saveStop(x, { visited: was }, el("span"));
+        await saveTask(t, { done: !v }, el("span")); rerenderTasks();
+      }, "ביטול");
     }, 700);
   }, "task-check"), st);
   art.append(head);
-  const stops = (Array.isArray(t.stops) ? t.stops : []).filter((s) => !s.removed);
-  const isTour = Array.isArray(t.stops) && t.stops.length > 0;
+  const stops = liveStops(t);
+  const tour = isTour(t);
   const body = el("div", "task-body"); body.id = "tb-" + t.id;
-  if (isTour) {
-    // City tours start collapsed; the arrow next to the checkbox opens them.
+  if (tour) {
+    // Tasks with subtasks start collapsed; the arrow next to the checkbox opens them.
     const tg = el("button", "fold-btn");
     tg.type = "button"; tg.setAttribute("aria-controls", body.id);
     const sync = (open) => { tg.setAttribute("aria-expanded", String(open)); tg.setAttribute("aria-label", (open ? "סגירת " : "פתיחת ") + t.title); body.hidden = !open; art.classList.toggle("folded", !open); };
@@ -444,22 +457,33 @@ function taskCard(t) {
     const mini = el("span", "fold-count"); mini.setAttribute("aria-hidden", "true");
     const upd = () => {
       const n = stops.filter((s) => s.visited).length;
-      prog.textContent = `ביקרנו ב-${n} מתוך ${stops.length}`;
+      prog.textContent = `בוצעו ${n} מתוך ${stops.length}`;
       mini.textContent = `${n}/${stops.length}`;
     };
     upd();
     head.append(mini);
     body.append(prog, stopsTable(t, stops, upd));
   }
-  if (isTour) {
-    const add = el("button", "btn-line add-stop", "+ הוספת עסק"); add.type = "button";
-    add.setAttribute("aria-label", "הוספת עסק ל" + t.title);
-    add.addEventListener("click", () => openAdd(t, add));
-    body.append(add);
-  }
+  const add = el("button", "btn-line add-stop", "+ הוספת תת-משימה"); add.type = "button";
+  add.setAttribute("aria-label", "הוספת תת-משימה ל" + t.title);
+  add.addEventListener("click", () => openAdd(t, add));
+  body.append(add);
   const tn = el("div", "task-note");
   tn.append(el("span", "task-note-lbl", "הערות למשימה:"), noteButton(t.title, t.note, (v, s2) => saveTask(t, { note: v }, s2)));
-  body.append(tn);
+  const del = el("button", "del-btn task-del", "מחיקת המשימה"); del.type = "button";
+  del.setAttribute("aria-label", "מחיקת המשימה " + t.title);
+  del.addEventListener("click", async () => {
+    if (!confirm(`למחוק את המשימה "${t.title}"${stops.length ? " ואת כל תתי המשימות שלה" : ""}?`)) return;
+    try {
+      await rpcSave("lumou_hub_task_remove", { p_id: t.id, p_removed: true });
+      t.removed = true; rerenderTasks(); say("המשימה נמחקה");
+      undoBar(`"${t.title}" נמחקה.`, async () => {
+        await rpcSave("lumou_hub_task_remove", { p_id: t.id, p_removed: false }); t.removed = false; rerenderTasks();
+      });
+    } catch (e) { banner("המחיקה לא נשמרה (כנראה אין חיבור). נסו שוב."); }
+  });
+  const foot = el("div", "task-foot"); foot.append(tn, del);
+  body.append(foot);
   return art;
 }
 // Re-draw the tasks, keeping open the tours that were open.
@@ -468,51 +492,73 @@ function rerenderTasks() {
   renderTasks();
   for (const id of open) document.querySelector(`#taskDays .fold-btn[aria-controls="${id}"]`)?.click();
 }
-function renderCount() { $("tasksCount").textContent = `(${TASKS.filter((t) => !t.done).length})`; }
+function renderCount() { $("tasksCount").textContent = `(${liveTasks().filter((t) => !isDone(t)).length})`; }
 
-const COLS = ["ביקרנו", "שם העסק", "כתובת", "טלפון", "ציון", "ביקורות", "הערה", "תמונות", "מחיקה"];
+// Address / phone / rating columns show only when some subtask on this task has them (businesses do).
+const OPT = { "כתובת": (s) => s.address, "טלפון": (s) => s.phone, "ציון": (s) => s.rating != null, "ביקורות": (s) => s.rating != null || s.reviews != null };
+const colsFor = (stops) => ["בוצע", "שם", "כתובת", "טלפון", "ציון", "ביקורות", "הערה", "תמונות", "מחיקה"].filter((c) => !OPT[c] || stops.some(OPT[c]));
 function stopsTable(t, stops, upd) {
   const city = (t.title.split("·").pop() || "").trim();
+  const cols = colsFor(stops);
   const wrap = el("div", "table-wrap");
   const table = el("table", "stops-table");
-  const cap = el("caption", "sr", "עסקים במשימה: " + t.title);
+  const cap = el("caption", "sr", "תתי משימות של: " + t.title);
   const thead = el("thead"), hr = el("tr");
-  COLS.forEach((c) => { const th = el("th", null, c); th.scope = "col"; hr.append(th); });
+  cols.forEach((c) => { const th = el("th", null, c); th.scope = "col"; hr.append(th); });
   thead.append(hr);
   const tbody = el("tbody");
-  tbody.append(...stops.map((s) => stopRow(s, city, upd, t)));
+  tbody.append(...stops.map((s) => stopRow(s, city, upd, t, cols)));
   table.append(cap, thead, tbody);
   wrap.append(table);
   return wrap;
 }
-function stopRow(s, city, upd, t) {
+function stopRow(s, city, upd, t, cols) {
   const tr = el("tr", s.visited ? "visited" : "");
   const td = (label, ...kids) => { const c = el("td"); c.dataset.label = label; c.append(...kids); return c; };
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
   const cb = el("input"); cb.type = "checkbox"; cb.className = "visit-cb"; cb.checked = !!s.visited;
-  cb.setAttribute("aria-label", "ביקרנו ב" + s.name);
-  cb.addEventListener("change", () => { tr.classList.toggle("visited", cb.checked); saveStop(s, { visited: cb.checked }, st); upd(); });
-  const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.name, s.address, city].filter(Boolean).join(" "));
-  const name = el("a", "stop-link", s.name);
-  name.href = maps; name.target = "_blank"; name.rel = "noopener";
-  name.setAttribute("aria-label", s.name + ", בגוגל מפות (נפתח בכרטיסייה חדשה)");
+  cb.setAttribute("aria-label", "בוצע: " + s.name);
+  cb.addEventListener("change", async () => {
+    const was = isDone(t);
+    tr.classList.toggle("visited", cb.checked);
+    await saveStop(s, { visited: cb.checked }, st); upd(); renderCount();
+    const now = isDone(t);
+    if (now === was) return;
+    // The last subtask was done (or one was undone): the task changes status, and moves to that list.
+    saveTask(t, { done: now }, el("span"));
+    setTimeout(() => {
+      rerenderTasks(); say(now ? "המשימה בוצעה" : "המשימה חזרה לביצוע");
+      undoBar(`"${t.title}" ${now ? "בוצע" : "חזר לביצוע"}.`, async () => {
+        await saveStop(s, { visited: !cb.checked }, el("span")); saveTask(t, { done: was }, el("span")); rerenderTasks();
+      }, "ביטול");
+    }, 700);
+  });
+  // A business (has an address or phone) links to Google Maps; a plain subtask is just its text.
+  let name;
+  if (s.address || s.phone) {
+    name = el("a", "stop-link", s.name);
+    name.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([s.name, s.address, city].filter(Boolean).join(" "));
+    name.target = "_blank"; name.rel = "noopener";
+    name.setAttribute("aria-label", s.name + ", בגוגל מפות (נפתח בכרטיסייה חדשה)");
+  } else name = el("span", "stop-name", s.name);
   const nameCell = el("div", "name-cell"); nameCell.append(name);
   if (s.tag) nameCell.append(el("span", "tag", s.tag));
   if (s.info) nameCell.append(el("small", "stop-info", s.info));
   let phone = el("span", "muted", "—");
   if (s.phone) { phone = el("a", "phone", s.phone); phone.href = "tel:" + s.phone.replace(/\D/g, ""); phone.dir = "ltr"; }
-  const visitCell = el("label", "visit"); visitCell.append(cb, el("span", "visit-txt", "ביקרנו"), st);
-  tr.append(
-    td("ביקרנו", visitCell),
-    td("שם העסק", nameCell),
-    td("כתובת", document.createTextNode(s.address || "—")),
-    td("טלפון", phone),
-    td("ציון", el("span", "score", s.rating != null ? "★ " + Number(s.rating).toFixed(1) : "—")),
-    td("ביקורות", document.createTextNode(s.reviews === 0 ? "אין ביקורות" : s.reviews ? String(s.reviews) : "לא ידוע")),
-    td("הערה", noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2))),
-    td("תמונות", photoCell(s)),
-    td("מחיקה", removeButton(s, t)),
-  );
+  const visitCell = el("label", "visit"); visitCell.append(cb, el("span", "visit-txt", "בוצע"), st);
+  const cells = {
+    "בוצע": () => visitCell,
+    "שם": () => nameCell,
+    "כתובת": () => document.createTextNode(s.address || "—"),
+    "טלפון": () => phone,
+    "ציון": () => el("span", "score", s.rating != null ? "★ " + Number(s.rating).toFixed(1) : "—"),
+    "ביקורות": () => document.createTextNode(s.reviews === 0 ? "אין ביקורות" : s.reviews ? String(s.reviews) : "לא ידוע"),
+    "הערה": () => noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2)),
+    "תמונות": () => photoCell(s),
+    "מחיקה": () => removeButton(s, t),
+  };
+  tr.append(...cols.map((c) => td(c, cells[c]())));
   return tr;
 }
 
@@ -520,7 +566,7 @@ function stopRow(s, city, upd, t) {
 let addTask = null, addFrom = null;
 function openAdd(t, from) {
   addTask = t; addFrom = from;
-  $("addTitle").textContent = "הוספת עסק · " + t.title;
+  $("addTitle").textContent = "הוספת תת-משימה · " + t.title;
   for (const id of ["addName", "addAddress", "addPhone", "addInfo"]) $(id).value = "";
   $("addMsg").textContent = "";
   $("addDlg").showModal();
@@ -529,20 +575,42 @@ function openAdd(t, from) {
 $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = $("addName").value.trim();
-  if (!name) { $("addMsg").textContent = "צריך לכתוב את שם העסק."; $("addName").focus(); return; }
+  if (!name) { $("addMsg").textContent = "צריך לכתוב מה התת-משימה."; $("addName").focus(); return; }
   $("addMsg").textContent = "מוסיף…";
   try {
     const row = await rpcSave("lumou_hub_stop_add", { p_task_id: addTask.id, p_name: name, p_address: $("addAddress").value,
       p_phone: $("addPhone").value, p_info: $("addInfo").value });
     addTask.stops.push(typeof row === "object" ? row : { id: "m-" + Date.now(), name, address: $("addAddress").value.trim(),
-      phone: $("addPhone").value.trim(), info: $("addInfo").value.trim(), tag: "נוסף בשטח", note: "", photos: [] });
+      phone: $("addPhone").value.trim(), info: $("addInfo").value.trim(), tag: null, note: "", photos: [] });
     $("addDlg").close();
-    rerenderTasks(); say("העסק נוסף");
+    rerenderTasks(); say("התת-משימה נוספה");
+    document.querySelector(`#taskDays .fold-btn[aria-controls="tb-${addTask.id}"][aria-expanded=false]`)?.click();
   } catch (err) {
     $("addMsg").textContent = "ההוספה נכשלה (כנראה אין חיבור). נסו שוב.";
   }
 });
 $("addCancel").addEventListener("click", () => $("addDlg").close());
+
+/* ---------------- new task ---------------- */
+$("newTaskBtn").addEventListener("click", () => {
+  $("ntTitle").value = ""; $("ntDetail").value = ""; $("ntMsg").textContent = "";
+  $("taskDlg").showModal(); $("ntTitle").focus();
+});
+$("ntCancel").addEventListener("click", () => $("taskDlg").close());
+$("taskDlg").addEventListener("close", () => $("newTaskBtn").focus());
+$("taskForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("ntTitle").value.trim();
+  if (!title) { $("ntMsg").textContent = "צריך לכתוב את שם המשימה."; $("ntTitle").focus(); return; }
+  $("ntMsg").textContent = "מוסיף…";
+  try {
+    const row = await rpcSave("lumou_hub_task_add", { p_title: title, p_detail: $("ntDetail").value });
+    TASKS.push(typeof row === "object" ? row : { id: "m-" + Date.now(), day: "2026-12-13", title, detail: $("ntDetail").value.trim(), done: false, note: "", stops: [] });
+    $("taskDlg").close();
+    if (STATUS !== "open") { STATUS = "open"; try { localStorage.setItem("hubTaskStatus", "open"); } catch (e2) {} }
+    rerenderTasks(); say("המשימה נוספה");
+  } catch (err) { $("ntMsg").textContent = "ההוספה נכשלה (כנראה אין חיבור). נסו שוב."; }
+});
 $("addDlg").addEventListener("close", () => { if (addFrom?.isConnected) addFrom.focus(); });
 
 function removeButton(s, t) {
