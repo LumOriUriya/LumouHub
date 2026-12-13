@@ -266,12 +266,12 @@ function pendingSet(fn, args, keep) {
   try { localStorage.setItem(PENDING, JSON.stringify(all)); } catch (e) {}
 }
 async function rpcSave(fn, args) {
-  if (MOCK) { if (MOCK.failSave) throw new Error("mock fail"); (MOCK.saves = MOCK.saves || []).push([fn, args]); return; }
+  if (MOCK) { if (MOCK.failSave) throw new Error("mock fail"); (MOCK.saves = MOCK.saves || []).push([fn, args]); return MOCK.reply ? MOCK.reply(fn, args) : true; }
   for (let i = 0; i < 2; i++) {
     if (i) await sb.auth.refreshSession();
     else await sb.auth.getSession();
     const { data, error } = await sb.rpc(fn, args);
-    if (!error && data) return;
+    if (!error && data) return data;
   }
   throw new Error("not saved");
 }
@@ -306,9 +306,7 @@ async function refreshData() {
   if (error || !res?.member) return;
   SITES = Array.isArray(res.sites) ? res.sites : SITES;
   TASKS = Array.isArray(res.tasks) ? res.tasks : TASKS;
-  const open = [...document.querySelectorAll("#taskDays .fold-btn[aria-expanded=true]")].map((b) => b.getAttribute("aria-controls"));
-  renderTasks();
-  for (const id of open) document.querySelector(`#taskDays .fold-btn[aria-controls="${id}"]`)?.click();
+  rerenderTasks();
   loadCalls();
 }
 // Back to the tab (e.g. after writing on the phone): show what the other device saved.
@@ -366,6 +364,7 @@ function renderTasks() {
     sec.append(h, ...TASKS.filter((t) => t.day === day).map(taskCard));
     return sec;
   }));
+  loadThumbs();
 }
 
 function taskCard(t) {
@@ -374,9 +373,10 @@ function taskCard(t) {
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
   head.append(check("t-" + t.id, t.title, t.done, (v) => { art.classList.toggle("done", v); saveTask(t, { done: v }, st); renderCount(); }, "task-check"), st);
   art.append(head);
-  const stops = Array.isArray(t.stops) ? t.stops : [];
+  const stops = (Array.isArray(t.stops) ? t.stops : []).filter((s) => !s.removed);
+  const isTour = Array.isArray(t.stops) && t.stops.length > 0;
   const body = el("div", "task-body"); body.id = "tb-" + t.id;
-  if (stops.length) {
+  if (isTour) {
     // City tours start collapsed; the arrow next to the checkbox opens them.
     const tg = el("button", "fold-btn");
     tg.type = "button"; tg.setAttribute("aria-controls", body.id);
@@ -407,14 +407,26 @@ function taskCard(t) {
     head.append(mini);
     body.append(prog, stopsTable(t, stops, upd));
   }
+  if (isTour) {
+    const add = el("button", "btn-line add-stop", "+ הוספת עסק"); add.type = "button";
+    add.setAttribute("aria-label", "הוספת עסק ל" + t.title);
+    add.addEventListener("click", () => openAdd(t, add));
+    body.append(add);
+  }
   const tn = el("div", "task-note");
   tn.append(el("span", "task-note-lbl", "הערות למשימה:"), noteButton(t.title, t.note, (v, s2) => saveTask(t, { note: v }, s2)));
   body.append(tn);
   return art;
 }
+// Re-draw the tasks, keeping open the tours that were open.
+function rerenderTasks() {
+  const open = [...document.querySelectorAll("#taskDays .fold-btn[aria-expanded=true]")].map((b) => b.getAttribute("aria-controls"));
+  renderTasks();
+  for (const id of open) document.querySelector(`#taskDays .fold-btn[aria-controls="${id}"]`)?.click();
+}
 function renderCount() { $("tasksCount").textContent = `(${TASKS.filter((t) => !t.done).length})`; }
 
-const COLS = ["ביקרנו", "שם העסק", "כתובת", "טלפון", "ציון", "ביקורות", "הערה"];
+const COLS = ["ביקרנו", "שם העסק", "כתובת", "טלפון", "ציון", "ביקורות", "הערה", "תמונות", "מחיקה"];
 function stopsTable(t, stops, upd) {
   const city = (t.title.split("·").pop() || "").trim();
   const wrap = el("div", "table-wrap");
@@ -424,12 +436,12 @@ function stopsTable(t, stops, upd) {
   COLS.forEach((c) => { const th = el("th", null, c); th.scope = "col"; hr.append(th); });
   thead.append(hr);
   const tbody = el("tbody");
-  tbody.append(...stops.map((s) => stopRow(s, city, upd)));
+  tbody.append(...stops.map((s) => stopRow(s, city, upd, t)));
   table.append(cap, thead, tbody);
   wrap.append(table);
   return wrap;
 }
-function stopRow(s, city, upd) {
+function stopRow(s, city, upd, t) {
   const tr = el("tr", s.visited ? "visited" : "");
   const td = (label, ...kids) => { const c = el("td"); c.dataset.label = label; c.append(...kids); return c; };
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
@@ -454,8 +466,142 @@ function stopRow(s, city, upd) {
     td("ציון", el("span", "score", s.rating != null ? "★ " + Number(s.rating).toFixed(1) : "—")),
     td("ביקורות", document.createTextNode(s.reviews === 0 ? "אין ביקורות" : s.reviews ? String(s.reviews) : "לא ידוע")),
     td("הערה", noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2))),
+    td("תמונות", photoCell(s)),
+    td("מחיקה", removeButton(s, t)),
   );
   return tr;
+}
+
+/* ---------------- add / delete a business ---------------- */
+let addTask = null, addFrom = null;
+function openAdd(t, from) {
+  addTask = t; addFrom = from;
+  $("addTitle").textContent = "הוספת עסק · " + t.title;
+  for (const id of ["addName", "addAddress", "addPhone", "addInfo"]) $(id).value = "";
+  $("addMsg").textContent = "";
+  $("addDlg").showModal();
+  $("addName").focus();
+}
+$("addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("addName").value.trim();
+  if (!name) { $("addMsg").textContent = "צריך לכתוב את שם העסק."; $("addName").focus(); return; }
+  $("addMsg").textContent = "מוסיף…";
+  try {
+    const row = await rpcSave("lumou_hub_stop_add", { p_task_id: addTask.id, p_name: name, p_address: $("addAddress").value,
+      p_phone: $("addPhone").value, p_info: $("addInfo").value });
+    addTask.stops.push(typeof row === "object" ? row : { id: "m-" + Date.now(), name, address: $("addAddress").value.trim(),
+      phone: $("addPhone").value.trim(), info: $("addInfo").value.trim(), tag: "נוסף בשטח", note: "", photos: [] });
+    $("addDlg").close();
+    rerenderTasks(); say("העסק נוסף");
+  } catch (err) {
+    $("addMsg").textContent = "ההוספה נכשלה (כנראה אין חיבור). נסו שוב.";
+  }
+});
+$("addCancel").addEventListener("click", () => $("addDlg").close());
+$("addDlg").addEventListener("close", () => { if (addFrom?.isConnected) addFrom.focus(); });
+
+function removeButton(s, t) {
+  const b = el("button", "del-btn", "מחיקה"); b.type = "button";
+  b.setAttribute("aria-label", "מחיקת " + s.name + " מהרשימה");
+  b.addEventListener("click", async () => {
+    if (!confirm(`למחוק את "${s.name}" מהרשימה?`)) return;
+    try {
+      await rpcSave("lumou_hub_stop_remove", { p_id: s.id, p_removed: true });
+      s.removed = true; rerenderTasks(); say(s.name + " נמחק");
+      undoBar(`"${s.name}" נמחק מהרשימה.`, async () => {
+        await rpcSave("lumou_hub_stop_remove", { p_id: s.id, p_removed: false });
+        s.removed = false; rerenderTasks(); say(s.name + " חזר");
+      });
+    } catch (err) { banner("המחיקה לא נשמרה (כנראה אין חיבור). נסו שוב."); }
+  });
+  return b;
+}
+function undoBar(text, undo) {
+  const bar = $("undoBar");
+  bar.replaceChildren(el("span", null, text));
+  const u = el("button", "btn-line", "ביטול המחיקה"); u.type = "button";
+  u.addEventListener("click", async () => { bar.hidden = true; try { await undo(); } catch (e) { banner("השחזור נכשל. נסו שוב."); } });
+  bar.append(u); bar.hidden = false;
+  clearTimeout(undoBar.t); undoBar.t = setTimeout(() => (bar.hidden = true), 12000);
+}
+
+/* ---------------- photos ---------------- */
+// Private bucket "lumou-hub": members only, shown through signed links that expire after an hour.
+const BUCKET = "lumou-hub", URLS = {};
+function photoCell(s) {
+  const wrap = el("div", "photo-cell");
+  const list = el("div", "thumbs");
+  for (const path of s.photos || []) {
+    const fig = el("div", "thumb");
+    const a = el("a"); a.target = "_blank"; a.rel = "noopener"; a.dataset.path = path;
+    a.setAttribute("aria-label", "תמונה של " + s.name + " (נפתחת בכרטיסייה חדשה)");
+    const img = el("img"); img.alt = ""; img.dataset.path = path; img.loading = "lazy";
+    if (URLS[path]) { img.src = URLS[path]; a.href = URLS[path]; }
+    a.append(img);
+    const x = el("button", "thumb-del", "×"); x.type = "button";
+    x.setAttribute("aria-label", "מחיקת התמונה של " + s.name);
+    x.addEventListener("click", async () => {
+      if (!confirm("למחוק את התמונה?")) return;
+      try {
+        await rpcSave("lumou_hub_stop_photo", { p_id: s.id, p_path: path, p_add: false });
+        s.photos = s.photos.filter((q) => q !== path);
+        if (sb) sb.storage.from(BUCKET).remove([path]);
+        rerenderTasks();
+      } catch (e) { banner("מחיקת התמונה נכשלה. נסו שוב."); }
+    });
+    fig.append(a, x); list.append(fig);
+  }
+  const lab = el("label", "photo-add");
+  const inp = el("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.className = "sr";
+  inp.setAttribute("aria-label", "הוספת תמונה ל" + s.name);
+  const st = el("span", "save"); st.setAttribute("aria-live", "polite");
+  lab.append(inp, el("span", null, "📷 הוספת תמונה"));
+  inp.addEventListener("change", async () => {
+    const files = [...inp.files]; inp.value = "";
+    for (const f of files) {
+      st.textContent = "מעלה…"; st.className = "save";
+      try { await uploadPhoto(s, f); st.textContent = "עלתה ✓"; st.className = "save ok"; }
+      catch (e) { st.textContent = "לא עלתה"; st.className = "save err"; banner("התמונה לא עלתה (כנראה אין קליטה). נסו שוב."); return; }
+    }
+    rerenderTasks(); say("התמונה עלתה");
+  });
+  wrap.append(list, lab, st);
+  return wrap;
+}
+// Shrink to 1600px JPEG; drawing on a canvas also drops the EXIF data (GPS location, phone model).
+async function shrink(file) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (e) {
+    src = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
+  }
+  const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight, k = Math.min(1, 1600 / Math.max(w0, h0));
+  const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("encode"))), "image/jpeg", 0.82));
+}
+async function uploadPhoto(s, file) {
+  const blob = await shrink(file);
+  const path = `stops/${s.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  if (MOCK) { (MOCK.saves = MOCK.saves || []).push(["upload", path, blob.size]); URLS[path] = URL.createObjectURL(blob); }
+  else {
+    await sb.auth.getSession();
+    const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: false });
+    if (error) throw error;
+  }
+  await rpcSave("lumou_hub_stop_photo", { p_id: s.id, p_path: path, p_add: true });
+  s.photos = [...(s.photos || []), path];
+}
+async function loadThumbs() {
+  const need = [...new Set([...document.querySelectorAll("#taskDays img[data-path]")].map((i) => i.dataset.path))].filter((p) => !URLS[p]);
+  if (need.length && sb) {
+    const { data } = await sb.storage.from(BUCKET).createSignedUrls(need, 3600);
+    for (const d of data || []) if (d.signedUrl) URLS[d.path] = d.signedUrl;
+  }
+  for (const img of document.querySelectorAll("#taskDays img[data-path]")) {
+    const u = URLS[img.dataset.path]; if (u) { img.src = u; img.parentElement.href = u; }
+  }
 }
 
 /* ---------------- call summaries ---------------- */
