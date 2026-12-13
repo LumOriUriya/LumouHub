@@ -15,7 +15,7 @@
   <title>LumOU · מרכז</title>
   <link rel="icon" href="img/icon.png" />
   <link rel="stylesheet" href="fonts/fonts.css" />
-  <link rel="stylesheet" href="hub.css?v=8" />
+  <link rel="stylesheet" href="hub.css?v=9" />
 </head>
 <body data-view="loading">
   <a class="skip" href="#main">דילוג לתוכן</a>
@@ -95,6 +95,8 @@
       <section class="tasks" id="viewTasks" aria-labelledby="tasksTitle" hidden>
         <h1 id="tasksTitle">משימות</h1>
         <p class="tasks-sub">מה שמסמנים ורושמים כאן נשמר במסד הנתונים, ושנינו רואים אותו.</p>
+        <button class="btn-line show-all" type="button" id="showAllBtn" aria-pressed="false" hidden>הצגת הכול</button>
+        <p class="all-done" id="allDoneMsg" hidden>כל המשימות בוצעו. כדי לראות אותן לוחצים על "הצגת הכול".</p>
         <p class="msg big" id="tasksMsg" role="alert" hidden></p>
         <div id="taskDays"></div>
         <p class="sr" id="saveLive" aria-live="polite"></p>
@@ -159,6 +161,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-  <script src="hub.js?v=8"></script>
+  <script src="hub.js?v=9"></script>
 </body>
 </html>

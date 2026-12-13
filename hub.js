@@ -351,17 +351,33 @@ function check(id, label, checked, onChange, cls) {
   return lab;
 }
 
+let SHOW_ALL = (() => { try { return localStorage.getItem("hubShowAll") === "1"; } catch (e) { return false; } })();
+$("showAllBtn").addEventListener("click", () => {
+  SHOW_ALL = !SHOW_ALL;
+  try { localStorage.setItem("hubShowAll", SHOW_ALL ? "1" : "0"); } catch (e) {}
+  rerenderTasks();
+  $("showAllBtn").focus();
+  say(SHOW_ALL ? "מוצגות כל המשימות" : "מוצגות משימות לביצוע בלבד");
+});
 function renderTasks() {
   const open = TASKS.filter((t) => !t.done).length;
   $("tasksCount").textContent = TASKS.length ? `(${open})` : "";
   $("tasksMsg").hidden = TASKS.length > 0;
   $("tasksMsg").textContent = TASKS.length ? "" : "המשימות עוד לא נטענו: צריך להריץ ב-SQL Editor את הקובץ שבלוח (מבנה המשימות והנתונים). אחרי ההרצה מרעננים את הדף.";
-  const days = [...new Set(TASKS.map((t) => t.day))];
+  // By default only open tasks show; done ones stay in the DB and come back with "הצגת הכול".
+  const doneN = TASKS.length - open;
+  const sa = $("showAllBtn");
+  sa.hidden = doneN === 0;
+  sa.setAttribute("aria-pressed", String(SHOW_ALL));
+  sa.textContent = SHOW_ALL ? "הצגת משימות לביצוע בלבד" : `הצגת הכול (כולל ${doneN} שבוצעו)`;
+  const shown = TASKS.filter((t) => SHOW_ALL || !t.done);
+  $("allDoneMsg").hidden = !(TASKS.length && !shown.length);
+  const days = [...new Set(shown.map((t) => t.day))];
   $("taskDays").replaceChildren(...days.map((day) => {
     const sec = el("section", "day");
     const h = el("h2", "day-title", dayTitle(day)); h.id = "day-" + day;
     sec.setAttribute("aria-labelledby", h.id);
-    sec.append(h, ...TASKS.filter((t) => t.day === day).map(taskCard));
+    sec.append(h, ...shown.filter((t) => t.day === day).map(taskCard));
     return sec;
   }));
   loadThumbs();
@@ -371,7 +387,18 @@ function taskCard(t) {
   const art = el("article", "task" + (t.done ? " done" : ""));
   const head = el("div", "task-head");
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
-  head.append(check("t-" + t.id, t.title, t.done, (v) => { art.classList.toggle("done", v); saveTask(t, { done: v }, st); renderCount(); }, "task-check"), st);
+  head.append(check("t-" + t.id, t.title, t.done, async (v) => {
+    art.classList.toggle("done", v);
+    await saveTask(t, { done: v }, st);
+    if (SHOW_ALL) { rerenderTasks(); return; }
+    if (v) {
+      // Let the tick show for a moment, then hide the task, with a way back.
+      setTimeout(() => {
+        rerenderTasks(); say("המשימה סומנה כבוצעה");
+        undoBar(`"${t.title}" סומנה כבוצעה.`, async () => { await saveTask(t, { done: false }, el("span")); rerenderTasks(); }, "ביטול");
+      }, 700);
+    } else rerenderTasks();
+  }, "task-check"), st);
   art.append(head);
   const stops = (Array.isArray(t.stops) ? t.stops : []).filter((s) => !s.removed);
   const isTour = Array.isArray(t.stops) && t.stops.length > 0;
@@ -517,10 +544,10 @@ function removeButton(s, t) {
   });
   return b;
 }
-function undoBar(text, undo) {
+function undoBar(text, undo, label = "ביטול המחיקה") {
   const bar = $("undoBar");
   bar.replaceChildren(el("span", null, text));
-  const u = el("button", "btn-line", "ביטול המחיקה"); u.type = "button";
+  const u = el("button", "btn-line", label); u.type = "button";
   u.addEventListener("click", async () => { bar.hidden = true; try { await undo(); } catch (e) { banner("השחזור נכשל. נסו שוב."); } });
   bar.append(u); bar.hidden = false;
   clearTimeout(undoBar.t); undoBar.t = setTimeout(() => (bar.hidden = true), 12000);
