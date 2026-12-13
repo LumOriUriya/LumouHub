@@ -389,3 +389,9 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .sub-info { color: var(--muted); margin: 10px 0 6px; font-size: .92rem; }
 .sub-facts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 8px 0; }
 .sub-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 10px; }
+.sub-check { flex: none; }
+.sub-name { font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 0; cursor: pointer; text-align: start; min-width: 0; }
+.sub-name:hover .check-txt { color: var(--cyan); text-decoration: underline; }
+.subtask.visited .sub-name .check-txt { text-decoration: line-through; color: var(--muted); }
+.sub-name .check-txt { font-weight: 700; font-size: 1.02rem; }
+.sub-marks { margin-inline-start: auto; }

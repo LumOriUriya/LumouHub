@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 18;
+const BUILD = 20;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -403,7 +403,8 @@ for (const b of document.querySelectorAll("#statusFilter .chip")) b.addEventList
 // done when all of them are done; ticking the task itself ticks all its subtasks (and unticking, unticks).
 const liveStops = (t) => (Array.isArray(t.stops) ? t.stops : []).filter((s) => !s.removed);
 const isTour = (t) => liveStops(t).length > 0;
-const isDone = (t) => (isTour(t) ? liveStops(t).every((s) => s.visited) : !!t.done);
+// Done = marked done, or (with subtasks) every subtask done. A task marked done before it had subtasks stays done.
+const isDone = (t) => !!t.done || (isTour(t) && liveStops(t).every((s) => s.visited));
 const liveTasks = () => TASKS.filter((t) => !t.removed);
 const matches = (t) => (STATUS === "done" ? isDone(t) : !isDone(t));
 function renderTasks() {
@@ -525,12 +526,17 @@ function subtaskItem(s, city, upd, t) {
   const li = el("li", "subtask" + (s.visited ? " visited" : ""));
   const head = el("div", "sub-head");
   const st = el("span", "save"); st.setAttribute("aria-hidden", "true");
+  // The tick is only the box; the name (and the arrow beside it) opens the subtask.
   const lab = el("label", "check sub-check");
   const cb = el("input"); cb.type = "checkbox"; cb.className = "visit-cb"; cb.checked = !!s.visited;
+  cb.setAttribute("aria-label", "בוצע: " + s.name);
   const box = el("span", "box"); box.setAttribute("aria-hidden", "true");
-  lab.append(cb, box, el("span", "check-txt", s.name));
+  lab.append(cb, box);
+  const nameBtn = el("button", "sub-name"); nameBtn.type = "button";
+  nameBtn.append(el("span", "check-txt", s.name));
   cb.addEventListener("change", async () => {
     const was = isDone(t);
+    if (!cb.checked && t.done) t.done = false;   // a subtask undone: the task is no longer done
     li.classList.toggle("visited", cb.checked);
     await saveStop(s, { visited: cb.checked }, st); upd(); renderCount();
     const now = isDone(t);
@@ -552,13 +558,16 @@ function subtaskItem(s, city, upd, t) {
   const tg = el("button", "fold-btn sub-fold"); tg.type = "button"; tg.innerHTML = ARROW;
   tg.setAttribute("aria-controls", body.id);
   const sync = (open) => {
-    tg.setAttribute("aria-expanded", String(open));
+    tg.setAttribute("aria-expanded", String(open)); nameBtn.setAttribute("aria-expanded", String(open));
     tg.setAttribute("aria-label", (open ? "סגירת " : "פתיחת ") + s.name);
     body.hidden = !open; li.classList.toggle("open", open);
     if (open) OPEN_SUBS.add(s.id); else OPEN_SUBS.delete(s.id);
   };
   tg.addEventListener("click", () => sync(body.hidden));
-  head.append(lab, marks, st, tg);
+  nameBtn.setAttribute("aria-controls", body.id);
+  nameBtn.addEventListener("click", () => sync(body.hidden));
+  
+  head.append(lab, nameBtn, tg, marks, st);
 
   // Inside: details, then the business facts that exist, note, photos, delete.
   if (s.info) body.append(el("p", "sub-info", s.info));
