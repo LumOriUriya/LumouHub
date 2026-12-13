@@ -94,7 +94,7 @@ function enter(user, res) {
   $("year").textContent = new Date().getFullYear();
 
   SITES = Array.isArray(res.sites) ? res.sites : [];
-  shotsReady.then(() => renderGrid());
+  shotsReady.then(() => { addAutoSites(); renderStats(); renderChips(); renderGrid(); });
   TASKS = Array.isArray(res.tasks) ? res.tasks : [];
   renderStats();
   renderChips();
@@ -145,6 +145,18 @@ function renderChips() {
   }));
 }
 
+// Every public site in the org shows here even before anyone adds its row to the DB: the nightly
+// screenshot job lists them in shots/manifest.json. A DB row (title, group, admin link) replaces the auto card.
+const NOT_SITES = new Set(["JewelsPOC"]);   // redirect hubs, not sites of their own
+const repoOf = (u) => (String(u || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
+function addAutoSites() {
+  const known = new Set(SITES.map((s) => repoOf(s.url)).filter(Boolean));
+  for (const repo of Object.keys(SHOTS).sort()) {
+    if (known.has(repo) || NOT_SITES.has(repo)) continue;
+    SITES.push({ id: "auto-" + repo, grp: "חדשים", title: repo, subtitle: "נוסף אוטומטית מהארגון",
+      url: `https://lumoriuriya.github.io/${repo}/`, status: "POC" });
+  }
+}
 function renderGrid() {
   const list = SITES.filter((s) => filter === "הכול" || s.grp === filter);
   $("dataMsg").hidden = SITES.length > 0;
@@ -160,7 +172,7 @@ function card(s, i) {
   const shot = el("div", "shot");
   // Prefer tonight's screenshot of the live site (shots/<Repo>.webp, made by the "Site screenshots"
   // workflow), then the image set in the DB, then the initials.
-  const repo = (String(s.url || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
+  const repo = repoOf(s.url);
   const fresh = repo && SHOTS[repo] ? `shots/${repo}.webp?v=${SHOTS[repo]}` : null;
   const img = fresh || safeUrl(s.image);
   if (img) {
