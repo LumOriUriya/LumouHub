@@ -27,7 +27,7 @@ function gate(msg = "") {
 }
 
 async function start() {
-  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", sites: MOCK.sites, tasks: MOCK.tasks }) : gate();
+  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", sites: MOCK.sites, tasks: MOCK.tasks, calls: MOCK.calls }) : gate();
 
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
@@ -61,6 +61,8 @@ $("logoutBtn").addEventListener("click", async () => {
   if (sb) await sb.auth.signOut();
   $("grid").replaceChildren();
   $("taskDays").replaceChildren();
+  $("callList").replaceChildren();
+  CALLS = [];
   gate("יצאתם. להתראות!");
 });
 
@@ -95,7 +97,10 @@ function enter(user, res) {
   renderChips();
   renderGrid();
   renderTasks();
-  showTab(location.hash === "#tasks" ? "tasks" : "sites", false);
+  CALLS = Array.isArray(res.calls) ? res.calls : [];
+  renderCalls();
+  if (!MOCK) { loadCalls(); flushPending(); }
+  showTab(TABS[location.hash] || "sites", false);
   setView("app");
   if (location.hash === "" && document.activeElement === document.body) $("main").focus({ preventScroll: true });
 }
@@ -219,11 +224,13 @@ function tilt(card) {
 }
 
 /* ---------------- tabs ---------------- */
+const TABS = { "#tasks": "tasks", "#calls": "calls" };
 function showTab(tab, push = true) {
   for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
   $("viewSites").hidden = tab !== "sites";
   $("viewTasks").hidden = tab !== "tasks";
-  if (push) history.replaceState(null, "", tab === "tasks" ? "#tasks" : location.pathname);
+  $("viewCalls").hidden = tab !== "calls";
+  if (push) history.replaceState(null, "", tab === "sites" ? location.pathname : "#" + tab);
 }
 for (const b of document.querySelectorAll(".tab")) b.addEventListener("click", () => showTab(b.dataset.tab));
 
@@ -249,19 +256,63 @@ async function saveStop(s, patch, status) {
   Object.assign(s, patch);
   return persist("lumou_hub_stop_save", { p_id: s.id, p_visited: s.visited, p_note: s.note }, status);
 }
+// A phone that slept for a while comes back with an expired login: refresh it and try again.
+// A save that still fails is kept on this device and sent again later, and a clear banner says so.
+const PENDING = "hubPending";
+const pendingAll = () => { try { return JSON.parse(localStorage.getItem(PENDING) || "{}"); } catch (e) { return {}; } };
+function pendingSet(fn, args, keep) {
+  const all = pendingAll(), k = fn + ":" + args.p_id;
+  if (keep) all[k] = [fn, args]; else delete all[k];
+  try { localStorage.setItem(PENDING, JSON.stringify(all)); } catch (e) {}
+}
+async function rpcSave(fn, args) {
+  if (MOCK) { if (MOCK.failSave) throw new Error("mock fail"); (MOCK.saves = MOCK.saves || []).push([fn, args]); return; }
+  for (let i = 0; i < 2; i++) {
+    if (i) await sb.auth.refreshSession();
+    else await sb.auth.getSession();
+    const { data, error } = await sb.rpc(fn, args);
+    if (!error && data) return;
+  }
+  throw new Error("not saved");
+}
+function banner(text) {
+  const b = $("saveBanner");
+  b.textContent = text; b.hidden = !text;
+}
 async function persist(fn, args, status) {
   status.textContent = "שומר…"; status.className = "save";
+  pendingSet(fn, args, true);
   try {
-    if (MOCK) { (MOCK.saves = MOCK.saves || []).push([fn, args]); }
-    else {
-      const { data, error } = await sb.rpc(fn, args);
-      if (error || !data) throw error || new Error("not saved");
-    }
+    await rpcSave(fn, args);
+    pendingSet(fn, args, false);
     status.textContent = "נשמר ✓"; status.className = "save ok"; say("נשמר");
+    if (!Object.keys(pendingAll()).length) banner("");
   } catch (e) {
-    status.textContent = "לא נשמר. נסו שוב"; status.className = "save err"; say("השמירה נכשלה");
+    status.textContent = "לא נשמר"; status.className = "save err"; say("השמירה נכשלה");
+    banner("ההערה לא נשמרה במסד הנתונים (כנראה החיבור התנתק). היא שמורה בטלפון הזה ותישלח שוב אוטומטית. אם ההודעה לא נעלמת, רעננו את הדף.");
   }
 }
+// Send again what failed earlier on this device, then load fresh data from the DB.
+async function flushPending() {
+  for (const [fn, args] of Object.values(pendingAll())) {
+    try { await rpcSave(fn, args); pendingSet(fn, args, false); } catch (e) { banner("יש הערות שלא נשמרו עדיין. רעננו את הדף כשיש קליטה."); return; }
+  }
+  banner("");
+}
+async function refreshData() {
+  if (MOCK || document.body.dataset.view !== "app" || $("noteDlg").open) return;
+  await flushPending();
+  const { data: res, error } = await sb.rpc("lumou_hub");
+  if (error || !res?.member) return;
+  SITES = Array.isArray(res.sites) ? res.sites : SITES;
+  TASKS = Array.isArray(res.tasks) ? res.tasks : TASKS;
+  const open = [...document.querySelectorAll("#taskDays .fold-btn[aria-expanded=true]")].map((b) => b.getAttribute("aria-controls"));
+  renderTasks();
+  for (const id of open) document.querySelector(`#taskDays .fold-btn[aria-controls="${id}"]`)?.click();
+  loadCalls();
+}
+// Back to the tab (e.g. after writing on the phone): show what the other device saved.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshData(); });
 // A note is a button ("כתוב הערה" or the note itself); clicking it opens a dialog to type the text.
 function noteButton(title, value, onSave) {
   const wrap = el("div", "note-cell");
@@ -405,6 +456,95 @@ function stopRow(s, city, upd) {
     td("הערה", noteButton(s.name, s.note, (v, s2) => saveStop(s, { note: v }, s2))),
   );
   return tr;
+}
+
+/* ---------------- call summaries ---------------- */
+// Rows come only from public.lumou_hub_calls() (never from the page source). The note is saved through
+// public.lumou_hub_call_save, which accepts members only.
+let CALLS = [];
+async function loadCalls() {
+  const { data, error } = await sb.rpc("lumou_hub_calls");
+  CALLS = !error && Array.isArray(data) ? data : [];
+  renderCalls(error ? "err" : "");
+}
+function renderCalls(state = "") {
+  $("callsCount").textContent = CALLS.length ? `(${CALLS.length})` : "";
+  $("callsMsg").hidden = CALLS.length > 0;
+  $("callsMsg").textContent = CALLS.length ? "" : state === "err"
+    ? "סיכומי השיחות עוד לא נטענו: צריך להריץ ב-SQL Editor את הקובץ שבלוח. אחרי ההרצה מרעננים את הדף."
+    : "אין עדיין סיכומי שיחות.";
+  $("callList").replaceChildren(...CALLS.map(callCard));
+}
+function fmtDate(iso) {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return `${d}/${m}/${y}`;
+}
+function callCard(c) {
+  const art = el("article", "task call folded");
+  const head = el("div", "task-head");
+  const body = el("div", "task-body"); body.id = "cb-" + c.id; body.hidden = true;
+  const tg = el("button", "fold-btn");
+  tg.type = "button"; tg.setAttribute("aria-controls", body.id);
+  tg.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const title = el("h2", "call-title");
+  const tbtn = el("button", "call-name", c.company); tbtn.type = "button"; tbtn.setAttribute("aria-controls", body.id);
+  title.append(tbtn);
+  const sync = (open) => {
+    for (const b of [tg, tbtn]) b.setAttribute("aria-expanded", String(open));
+    tg.setAttribute("aria-label", (open ? "סגירת " : "פתיחת ") + "הסיכום: " + c.company);
+    body.hidden = !open; art.classList.toggle("folded", !open);
+  };
+  tg.addEventListener("click", () => sync(body.hidden));
+  tbtn.addEventListener("click", () => sync(body.hidden));
+  sync(false);
+  const meta = el("p", "call-meta");
+  meta.append(el("span", null, fmtDate(c.call_date)));
+  if (c.contact) meta.append(el("span", null, c.contact));
+  if (c.phone) { const a = el("a", "phone", c.phone); a.href = "tel:" + c.phone.replace(/\D/g, ""); a.dir = "ltr"; meta.append(a); }
+  const titles = el("div", "call-heads"); titles.append(title, meta);
+  if (c.headline) titles.append(el("p", "call-line", c.headline));
+  head.append(tg, titles);
+  art.append(head, body);
+
+  const facts = el("div", "call-facts");
+  if (c.caller) facts.append(el("span", "tag", "מי התקשר: " + c.caller));
+  const site = safeUrl(c.website);
+  if (site) {
+    const a = el("a", "btn-line task-link", "האתר שלהם ↗");
+    a.href = site; a.target = "_blank"; a.rel = "noopener";
+    a.setAttribute("aria-label", "האתר של " + c.company + " (נפתח בכרטיסייה חדשה)");
+    facts.append(a);
+  }
+  if (facts.childNodes.length) body.append(facts);
+  for (const s of Array.isArray(c.sections) ? c.sections : []) {
+    const sec = el("section", "call-sec");
+    sec.append(el("h3", null, s.title || ""));
+    const ul = el("ul");
+    for (const it of Array.isArray(s.items) ? s.items : []) ul.append(el("li", null, it));
+    sec.append(ul);
+    body.append(sec);
+  }
+  const links = (Array.isArray(c.links) ? c.links : []).filter((l) => safeUrl(l.url));
+  if (links.length) {
+    const sec = el("section", "call-sec");
+    sec.append(el("h3", null, "אתרים שהם שלחו (תיק עבודות)"));
+    const ul = el("ul", "call-links");
+    for (const l of links) {
+      const a = el("a", "stop-link", l.label || l.url);
+      a.href = l.url; a.target = "_blank"; a.rel = "noopener";
+      a.setAttribute("aria-label", (l.label || l.url) + " (נפתח בכרטיסייה חדשה)");
+      const li = el("li"); li.append(a); ul.append(li);
+    }
+    sec.append(ul);
+    body.append(sec);
+  }
+  const tn = el("div", "task-note");
+  tn.append(el("span", "task-note-lbl", "הערות שלנו:"), noteButton(c.company, c.note, (v, st) => {
+    c.note = v;
+    persist("lumou_hub_call_save", { p_id: c.id, p_note: v }, st);
+  }));
+  body.append(tn);
+  return art;
 }
 
 /* ---------------- motion control ---------------- */
