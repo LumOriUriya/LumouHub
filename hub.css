@@ -408,3 +408,6 @@ html[data-motion="off"] .card { animation: none; transform: none; }
 .task-foot .edit-btn { margin-inline-start: auto; }
 .task-foot .edit-btn + .task-del { margin-inline-start: 0; }
 .sub-tools .edit-btn { margin-inline-start: auto; }
+.task-foot .later-btn { margin-inline-start: auto; font-size: .85rem; padding: .45rem .9rem; }
+.task-foot .later-btn + .edit-btn { margin-inline-start: 0; }
+.tag-later { background: rgba(167, 139, 250, .18); color: #c4b5fd; }

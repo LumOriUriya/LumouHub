@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 26;
+const BUILD = 27;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -401,13 +401,21 @@ function check(id, label, checked, onChange, cls) {
 
 // Status filter: "open" (לביצוע, the default) or "done" (בוצע). Done tasks stay in the DB.
 // Each chip turns on and off by itself; both on = every task. At least one stays on.
-let STATUS = (() => { try { const v = localStorage.getItem("hubTaskStatus"); return new Set(v === "done" ? ["done"] : v === "all" ? ["open", "done"] : ["open"]); } catch (e) { return new Set(["open"]); } })();
-const saveStatus = () => { try { localStorage.setItem("hubTaskStatus", STATUS.size === 2 ? "all" : [...STATUS][0]); } catch (e) {} };
+// Three statuses: לביצוע (open), עתידי (later: put aside), בוצע (done). Any mix of chips can be on.
+const STATUS_NAMES = { open: "לביצוע", later: "עתידי", done: "בוצע" };
+let STATUS = (() => {
+  try {
+    const v = localStorage.getItem("hubTaskStatus") || "open";
+    const set = new Set((v === "all" ? "open,done" : v).split(",").filter((k) => k in STATUS_NAMES));
+    return set.size ? set : new Set(["open"]);
+  } catch (e) { return new Set(["open"]); }
+})();
+const saveStatus = () => { try { localStorage.setItem("hubTaskStatus", [...STATUS].join(",")); } catch (e) {} };
 for (const b of document.querySelectorAll("#statusFilter .chip")) b.addEventListener("click", () => {
   const k = b.dataset.status;
   if (STATUS.has(k)) { if (STATUS.size === 1) return; STATUS.delete(k); } else STATUS.add(k);
   saveStatus(); rerenderTasks();
-  say(STATUS.size === 2 ? "מוצגות כל המשימות" : STATUS.has("done") ? "מוצגות משימות שבוצעו" : "מוצגות משימות לביצוע");
+  say("מוצגות משימות: " + [...STATUS].map((k) => STATUS_NAMES[k]).join(", "));
 });
 // A task may have subtasks (table rows; for a city tour they are the businesses). A task with subtasks is
 // done when all of them are done; ticking the task itself ticks all its subtasks (and unticking, unticks).
@@ -422,22 +430,24 @@ const isTour = (t) => liveStops(t).length > 0;
 // Done = marked done, or (with subtasks) every subtask done. A task marked done before it had subtasks stays done.
 const isDone = (t) => !!t.done || (isTour(t) && liveStops(t).every((s) => subDone(t, s)));
 const liveTasks = () => TASKS.filter((t) => !t.removed);
-const matches = (t) => STATUS.has(isDone(t) ? "done" : "open");
+const statusOf = (t) => (isDone(t) ? "done" : t.later ? "later" : "open");
+const matches = (t) => STATUS.has(statusOf(t));
 function renderTasks() {
   const all = liveTasks();
-  const open = all.filter((t) => !isDone(t)).length;
+  const n = { open: 0, later: 0, done: 0 };
+  for (const t of all) n[statusOf(t)]++;
+  const open = n.open;
   $("tasksCount").textContent = all.length ? `(${open})` : "";
   $("tasksMsg").hidden = TASKS.length > 0;
   $("tasksMsg").textContent = TASKS.length ? "" : "המשימות עוד לא נטענו: צריך להריץ ב-SQL Editor את הקובץ שבלוח (מבנה המשימות והנתונים). אחרי ההרצה מרעננים את הדף.";
-  const doneN = all.length - open;
   $("statusFilter").hidden = !TASKS.length;
   for (const b of document.querySelectorAll("#statusFilter .chip")) {
     b.setAttribute("aria-pressed", String(STATUS.has(b.dataset.status)));
-    b.textContent = (b.dataset.status === "done" ? "בוצע" : "לביצוע") + ` (${b.dataset.status === "done" ? doneN : open})`;
+    b.textContent = STATUS_NAMES[b.dataset.status] + ` (${n[b.dataset.status]})`;
   }
   const shown = all.filter(matches);
   $("allDoneMsg").hidden = !(all.length && !shown.length);
-  $("allDoneMsg").textContent = !STATUS.has("open") ? "עוד אין משימות שבוצעו." : "כל המשימות בוצעו.";
+  $("allDoneMsg").textContent = "אין משימות בסטטוס " + [...STATUS].map((k) => STATUS_NAMES[k]).join(" / ") + ".";
   // One flat list (no day headings); order stays as the DB returns it (day, then sort).
   $("taskDays").replaceChildren(...shown.map(taskCard));
   loadThumbs();
@@ -476,6 +486,7 @@ function taskCard(t) {
     sync(false);
   }
   const marks = el("span", "sub-marks"); marks.setAttribute("aria-hidden", "true");
+  if (t.later && !isDone(t)) marks.append(el("span", "tag tag-later", "עתידי"));
   if (t.tag) marks.append(el("span", "tag", t.tag));
   if (t.note) marks.append(el("span", "sub-mark", "📝"));
   if ((t.photos || []).length) marks.append(el("span", "sub-mark", "📷 " + t.photos.length));
@@ -531,7 +542,20 @@ function taskCard(t) {
       });
     } catch (e) { banner("המחיקה לא נשמרה (כנראה אין חיבור). נסו שוב."); }
   });
-  const foot = el("div", "task-foot"); foot.append(tn, photoCell(t, "task"), editButton(t, "task", "עריכת המשימה"), del);
+  // Put a task aside for later (עתידי) and back.
+  const lat = el("button", "btn-line later-btn", t.later ? "החזרה ללביצוע" : "העברה לעתידי"); lat.type = "button";
+  lat.setAttribute("aria-label", (t.later ? "החזרה ללביצוע: " : "העברה לעתידי: ") + t.title);
+  lat.addEventListener("click", async () => {
+    const v = !t.later;
+    try {
+      await rpcSave("lumou_hub_task_later", { p_id: t.id, p_later: v });
+      t.later = v; rerenderTasks(); say(v ? "המשימה הועברה לעתידי" : "המשימה חזרה ללביצוע");
+      undoBar(`"${t.title}" ${v ? "הועברה לעתידי" : "חזרה ללביצוע"}.`, async () => {
+        await rpcSave("lumou_hub_task_later", { p_id: t.id, p_later: !v }); t.later = !v; rerenderTasks();
+      }, "ביטול");
+    } catch (e) { banner(e.missing ? "הסטטוס 'עתידי' עוד לא הופעל במסד הנתונים: צריך להריץ את הסקריפט ב-SQL Editor ולרענן." : "השינוי לא נשמר (כנראה אין חיבור). נסו שוב."); }
+  });
+  const foot = el("div", "task-foot"); foot.append(tn, photoCell(t, "task"), lat, editButton(t, "task", "עריכת המשימה"), del);
   body.append(foot);
   return art;
 }
@@ -541,7 +565,7 @@ function rerenderTasks() {
   renderTasks();
   for (const id of open) document.querySelector(`#taskDays .task-head > .fold-btn[aria-controls="${id}"]`)?.click();
 }
-function renderCount() { $("tasksCount").textContent = `(${liveTasks().filter((t) => !isDone(t)).length})`; }
+function renderCount() { $("tasksCount").textContent = `(${liveTasks().filter((t) => statusOf(t) === "open").length})`; }
 
 // Each subtask (for a tour: each business) is its own row: a tick, its name, and an arrow that opens it
 // with everything else (details, address, phone, rating, note, photos, delete).
