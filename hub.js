@@ -12,11 +12,14 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 25;
+const BUILD = 26;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
     if (v > BUILD && sessionStorage.getItem("hubReloadedFor") !== String(v)) {
+      // Someone is typing in a dialog: reload only after it closes, never under their hands.
+      const open = document.querySelector("dialog[open]");
+      if (open) { open.addEventListener("close", () => setTimeout(checkVersion, 300), { once: true }); return; }
       sessionStorage.setItem("hubReloadedFor", String(v));
       location.reload();
     }
@@ -305,7 +308,9 @@ function pendingSet(fn, args, keep) {
   if (keep) all[k] = [fn, args]; else delete all[k];
   try { localStorage.setItem(PENDING, JSON.stringify(all)); } catch (e) {}
 }
+let LAST_SAVE = 0;   // a data refresh that was under way during a save is thrown away (it holds the old copy)
 async function rpcSave(fn, args) {
+  LAST_SAVE = Date.now();
   if (MOCK) { if (MOCK.failSave) throw new Error("mock fail"); (MOCK.saves = MOCK.saves || []).push([fn, args]); return MOCK.reply ? MOCK.reply(fn, args) : true; }
   for (let i = 0; i < 2; i++) {
     if (i) await sb.auth.refreshSession();
@@ -342,10 +347,11 @@ async function flushPending() {
   banner("");
 }
 async function refreshData() {
-  if (MOCK || document.body.dataset.view !== "app" || $("noteDlg").open) return;
+  if (MOCK || document.body.dataset.view !== "app" || document.querySelector("dialog[open]")) return;
   await flushPending();
+  const t0 = Date.now();
   const { data: res, error } = await sb.rpc("lumou_hub");
-  if (error || !res?.member) return;
+  if (error || !res?.member || LAST_SAVE >= t0 || document.querySelector("dialog[open]")) return;
   SITES = Array.isArray(res.sites) ? res.sites : SITES;
   TASKS = Array.isArray(res.tasks) ? res.tasks : TASKS;
   rerenderTasks();
@@ -673,7 +679,9 @@ async function saveEdit() {
       ? await rpcSave("lumou_hub_task_edit", { p_id: obj.id, p_title: name, p_detail: info || "", p_address: f.address || "", p_phone: f.phone || "" })
       : await rpcSave("lumou_hub_stop_edit", { p_id: obj.id, p_name: name, p_info: info || "", p_address: f.address || "", p_phone: f.phone || "" });
     if (!r) throw new Error("not saved");
-    Object.assign(obj, f, kind === "task" ? { title: name, detail: info } : { name, info });
+    const cur = kind === "task" ? TASKS.find((x) => x.id === obj.id) : TASKS.flatMap(allStops).find((x) => x.id === obj.id);
+    const patch = Object.assign({}, f, kind === "task" ? { title: name, detail: info } : { name, info });
+    for (const o of new Set([obj, cur].filter(Boolean))) Object.assign(o, patch);
     if (kind !== "task") OPEN_SUBS.add(obj.id);
     $("addDlg").close(); addFrom = null;
     rerenderTasks(); say("נשמר");
