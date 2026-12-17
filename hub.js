@@ -170,6 +170,7 @@ function renderChips() {
 const NOT_SITES = new Set(["JewelsPOC", "JewelsSimplePOC"]);
 const repoOf = (u) => (String(u || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
 function addAutoSites() {
+  for (let i = SITES.length - 1; i >= 0; i--) if (NOT_SITES.has(repoOf(SITES[i].url))) SITES.splice(i, 1);
   const known = new Set(SITES.map((s) => repoOf(s.url)).filter(Boolean));
   for (const repo of Object.keys(SHOTS).sort()) {
     if (known.has(repo) || NOT_SITES.has(repo)) continue;
@@ -353,7 +354,7 @@ async function refreshData() {
   const t0 = Date.now();
   const { data: res, error } = await sb.rpc("lumou_hub");
   if (error || !res?.member || LAST_SAVE >= t0 || document.querySelector("dialog[open]")) return;
-  SITES = Array.isArray(res.sites) ? res.sites : SITES;
+  SITES = Array.isArray(res.sites) ? res.sites : SITES; addAutoSites();
   TASKS = Array.isArray(res.tasks) ? res.tasks : TASKS;
   rerenderTasks();
   loadCalls();
