@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "list=$(gh api 'orgs/LumOriUriya/repos?per_page=100' --paginate \
-            -q '.[] | select(.has_pages and (.private|not) and .name != "LumouHub" and (.archived|not)) | .name' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            -q '.[] | select(.has_pages and (.private|not) and .name != "LumouHub" and .name != "JewelsSimplePOC" and (.archived|not)) | .name' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
       - name: Screenshot
         run: python tools/shots.py shots ${{ steps.repos.outputs.list }}
       - name: Commit if changed

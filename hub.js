@@ -166,7 +166,8 @@ function renderChips() {
 
 // Every public site in the org shows here even before anyone adds its row to the DB: the nightly
 // screenshot job lists them in shots/manifest.json. A DB row (title, group, admin link) replaces the auto card.
-const NOT_SITES = new Set(["JewelsPOC"]);   // redirect hubs, not sites of their own
+// Redirect hubs and sites Uriya asked to keep off the hub (JewelsSimplePOC, 2026-12-17).
+const NOT_SITES = new Set(["JewelsPOC", "JewelsSimplePOC"]);
 const repoOf = (u) => (String(u || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
 function addAutoSites() {
   const known = new Set(SITES.map((s) => repoOf(s.url)).filter(Boolean));
