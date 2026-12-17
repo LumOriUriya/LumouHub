@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 27;
+const BUILD = 28;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -234,7 +234,7 @@ function card(s, i) {
   if (url) {
     const go = el("a", "btn");
     go.href = url; go.target = "_blank"; go.rel = "noopener";
-    go.append(document.createTextNode("לאתר "), Object.assign(el("span", "arrow", "←"), { ariaHidden: "true" }));
+    go.append(document.createTextNode("לאתר"));
     go.setAttribute("aria-label", `לאתר ${s.title} (נפתח בכרטיסייה חדשה)`);
     actions.append(go);
   }

@@ -158,7 +158,7 @@ h1#sitesTitle, h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 7
 html[data-motion="off"] .card { animation: none; transform: none; }
 
 .shot { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #0b1030; }
-.shot img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.2s var(--ease), filter .6s; filter: saturate(.95); }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; transform: scale(1.02); transition: transform 1.2s var(--ease), filter .6s; filter: saturate(.95); }
 .card:hover .shot img { transform: scale(1.09); filter: saturate(1.1); }
 .shot.contain { background: radial-gradient(circle at 50% 40%, #ffffff, #e6ebff); }
 .shot.contain img { object-fit: contain; padding: 14% 18%; }
