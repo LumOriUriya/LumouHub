@@ -31,19 +31,16 @@ alter table lumou_hub.sites   enable row level security;
 
 -- Members. Add Ori's and Uriya's personal Gmail here (lowercase).
 insert into lumou_hub.members (email, name) values
-  ('lumoriuriya@gmail.com', 'LumOU')
+  ('lumoriuriya@gmail.com', 'LumOU'),
+  ('orichayun@gmail.com', 'אורי')
 on conflict (email) do nothing;
 
--- Sites. The jewelry POCs are two sites (luxury, simple); each one holds every shop (?shop=<id>).
+-- Sites. Jewelry: only the luxury POC is listed (the simple one was removed 2026-12-17).
 insert into lumou_hub.sites (id, sort, grp, title, subtitle, url, admin_url, image, image_fit, status) values
   ('jewels-lux',   10, 'תכשיטים', 'אתר דמה יוקרתי', 'עיצוב אדיטוריאל עם וידאו אינטראקטיבי · כל החנויות',
      'https://lumoriuriya.github.io/JewelsPrestigiousPOC/',
      'https://lumoriuriya.github.io/JewelsPrestigiousPOC/admin.html',
      'https://lumoriuriya.github.io/JewelsPrestigiousPOC/img/hero-couple.jpg', 'cover', 'POC'),
-  ('jewels-simple', 20, 'תכשיטים', 'אתר דמה פשוט', 'דף אחד עם תמונה בפתיחה · כל החנויות',
-     'https://lumoriuriya.github.io/JewelsSimplePOC/',
-     'https://lumoriuriya.github.io/JewelsSimplePOC/admin.html',
-     'https://lumoriuriya.github.io/JewelsSimplePOC/img/neck2.jpg', 'cover', 'POC'),
   ('miel',         50, 'קונדיטוריה', 'אתר דמה MIEL פטיסרי',    'עוגה שנבנית בגלילה',
      'https://lumoriuriya.github.io/PatisseriePOC/', null,
      'https://lumoriuriya.github.io/PatisseriePOC/img/still-entremet.jpg', 'cover', 'POC'),
