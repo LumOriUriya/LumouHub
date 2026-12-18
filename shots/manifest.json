@@ -11,17 +11,47 @@
   "clip": "95b3e593d5",
   "clipM": "480114ed44",
   "clipP": "24d5ff3b6f",
-  "m": "1c1e9e97f1",
+  "m": "3fac8d8e4c",
   "s": 1,
-  "v": "2e8e2d7892"
+  "v": "780ed48533"
+ },
+ "CordaPOC": {
+  "clip": "aa9a2eadb2",
+  "clipM": "23c4fdb6f3",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "bdc9d775e2",
+  "m": "8f33e4cf08",
+  "s": 1,
+  "v": "47aa9845f8"
  },
  "ElaraPOC": {
   "clip": "81aca0639a",
   "clipM": "3ba1fb09c1",
   "clipP": "fbb8d4e475",
-  "m": "743db526e6",
+  "m": "97d1a2cc98",
   "s": 1,
   "v": "64c79fce21"
+ },
+ "FornacePOC": {
+  "clip": "e00627dd60",
+  "clipM": "a4db492edd",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "c80f7ab697",
+  "m": "6c7277744a",
+  "s": 1,
+  "v": "7306956b8b"
+ },
+ "IronRowPOC": {
+  "clip": "13848dba00",
+  "clipM": "980ba757c6",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "45613f808d",
+  "m": "ea1ca0ef1e",
+  "s": 1,
+  "v": "c6835d5f58"
  },
  "JewelsPOC": {
   "clip": "04302e2639",
@@ -39,9 +69,29 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "a189be72bc",
-  "m": "6497cb9d04",
+  "m": "48981a4771",
   "s": 1,
-  "v": "64a3c07820"
+  "v": "a772b2475a"
+ },
+ "KasanePOC": {
+  "clip": "bd3de6f604",
+  "clipM": "b00ce579ea",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "c0101fe19f",
+  "m": "a0a51a45e6",
+  "s": 1,
+  "v": "9816834d7b"
+ },
+ "KiviPOC": {
+  "clip": "2f72d33134",
+  "clipM": "343f7f84f0",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "33aeb40e56",
+  "m": "592539afd2",
+  "s": 1,
+  "v": "a944c129a5"
  },
  "KolboHomePOC": {
   "clip": "678e73c650",
@@ -69,6 +119,16 @@
   "s": 1,
   "v": "b768ea6738"
  },
+ "NoiraPOC": {
+  "clip": "49d2651a01",
+  "clipM": "b2cd3db6c5",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "6e460d1640",
+  "m": "7dbdec371b",
+  "s": 1,
+  "v": "d8122b96a1"
+ },
  "NovePOC": {
   "clip": "1accbb5f54",
   "clipM": "1f8ab900b3",
@@ -89,17 +149,27 @@
   "clip": "7c7c53d167",
   "clipM": "2cb0fcb09f",
   "clipP": "10be55afc0",
-  "m": "3771162887",
+  "m": "c8a7f95aba",
   "s": 1,
-  "v": "4c0078308c"
+  "v": "2181da210a"
  },
  "PatisseriePOC": {
   "clip": "2f86a9993b",
   "clipM": "cc2ad45a9a",
   "clipP": "8c8edbeb3d",
-  "m": "c600d1d265",
+  "m": "b16c721b40",
   "s": 1,
-  "v": "3084b374e7"
+  "v": "9af7a136af"
+ },
+ "RubraPOC": {
+  "clip": "534a80feea",
+  "clipM": "43c8705e3c",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "114f3abc27",
+  "m": "0abb2044d7",
+  "s": 1,
+  "v": "41e1d900e9"
  },
  "SimioniYad2": {
   "clip": "1e16beca1b",
@@ -123,6 +193,16 @@
   "clipP": "af032127c2",
   "m": "bd0ffe8767",
   "s": 1,
-  "v": "3b04585d39"
+  "v": "821c0620b3"
+ },
+ "VerdaPOC": {
+  "clip": "0e2d463a48",
+  "clipM": "9e30303f56",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "clipP": "80797ec175",
+  "m": "234eebfea7",
+  "s": 1,
+  "v": "4d6a9cf663"
  }
 }
