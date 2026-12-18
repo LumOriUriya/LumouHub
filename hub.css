@@ -444,3 +444,5 @@ html[data-motion="off"] .shot video.clip { display: none; }
 /* the card's media is a 16:10 window into the live site, cropped to its hero (top) */
 .shot { aspect-ratio: 16 / 10; }
 .shot video.clip[poster] { opacity: 1; }
+/* the card number reads on any clip: a small dark pill, like the POC badge */
+.num { padding: 4px 9px 4px 10px; border-radius: 999px; line-height: 1; color: #fff; text-shadow: none; background: rgba(10, 14, 40, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
