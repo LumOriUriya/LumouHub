@@ -441,3 +441,6 @@ html[data-motion="off"] .shot video.clip { display: none; }
   .tab { font-size: .95rem !important; padding: 10px 4px !important; gap: 4px; }
   .tab svg { display: none; }
 }
+/* the card's media is a 16:10 window into the live site, cropped to its hero (top) */
+.shot { aspect-ratio: 16 / 10; }
+.shot video.clip[poster] { opacity: 1; }

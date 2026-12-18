@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 31;
+const BUILD = 32;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -192,6 +192,7 @@ function card(s, i) {
       v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
       v.dataset.src = `shots/clips/${repo}.webm?v=${e.clip}`;
       if (e.clipMp4) v.dataset.mp4 = `shots/clips/${repo}.mp4?v=${e.clip}`;
+      if (e.clipP) v.poster = `shots/clips/${repo}-p.webp?v=${e.clipP}`;   // a frame from ~1.75 s in, never a loading screen
       v.addEventListener("playing", () => v.classList.add("on"));
       shot.append(v); clipIO.observe(v);
     }

@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: |
-          pip install playwright==1.49.1 pillow==11.0.0
+          pip install playwright==1.49.1 pillow==11.0.0 opencv-python-headless==4.10.0.84
           python -m playwright install --with-deps chromium
           sudo apt-get install -y fonts-noto-core fonts-noto-color-emoji ffmpeg >/dev/null
       - name: List the org's public Pages sites

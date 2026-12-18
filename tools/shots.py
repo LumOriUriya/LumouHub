@@ -161,6 +161,27 @@ def record(b, repo, mobile):
     return webm
 
 
+def poster(webm, dest):
+    """The card's poster: a frame about 1.75 s into the clip (past any loader), never a flat loading screen."""
+    import cv2
+    c = cv2.VideoCapture(str(webm)); fps = c.get(cv2.CAP_PROP_FPS) or 25; fps = 25 if fps > 60 else fps
+    frames = []
+    while True:
+        ok, fr = c.read()
+        if not ok:
+            break
+        frames.append(fr)
+    c.release()
+    if not frames:
+        return False
+    sd = [float(x.std()) for x in frames]; ref = sorted(sd)[len(sd) // 2]
+    i = min(int(1.75 * fps), len(frames) - 1)
+    while i < len(frames) - 1 and sd[i] < 0.7 * ref:
+        i += 1
+    Image.fromarray(cv2.cvtColor(frames[i], cv2.COLOR_BGR2RGB)).save(dest, "WEBP", quality=84, method=6)
+    return True
+
+
 def blank(f):
     """A clip whose middle frame is one flat colour is a loading screen, not the site."""
     try:
@@ -197,6 +218,8 @@ with sync_playwright() as p:
                     continue
                 try:
                     e[key] = h(record(b, repo, mobile))
+                    if not mobile and poster(clips_dir / f"{name}.webm", clips_dir / f"{name}-p.webp"):
+                        e["clipP"] = h(clips_dir / f"{name}-p.webp")
                     if (clips_dir / f"{name}.mp4").exists():
                         e[key + "Mp4"] = 1
                 except Exception as ex:
