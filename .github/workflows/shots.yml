@@ -1,10 +1,16 @@
 name: Site screenshots
 # Every night (and on demand) take a fresh screenshot of every public site in the org,
-# so the hub's cards always show the sites as they are now, new sites included.
+# so the hub's portfolio always shows the sites as they are now, new sites included.
+# Each site also gets a 3840 mobile shot and a silent 7 s clip (desktop + mobile); clips are recorded once
+# per site (or for all sites on a manual run with clips=all), so the repo does not grow by video every night.
 on:
   schedule:
     - cron: "15 1 * * *"
   workflow_dispatch:
+    inputs:
+      clips:
+        description: "Re-record every site's clip (all), or only missing ones (missing)"
+        default: "missing"
 permissions:
   contents: write
 concurrency: shots
@@ -20,7 +26,7 @@ jobs:
         run: |
           pip install playwright==1.49.1 pillow==11.0.0
           python -m playwright install --with-deps chromium
-          sudo apt-get install -y fonts-noto-core fonts-noto-color-emoji >/dev/null
+          sudo apt-get install -y fonts-noto-core fonts-noto-color-emoji ffmpeg >/dev/null
       - name: List the org's public Pages sites
         id: repos
         env:
@@ -28,7 +34,9 @@ jobs:
         run: |
           echo "list=$(gh api 'orgs/LumOriUriya/repos?per_page=100' --paginate \
             -q '.[] | select(.has_pages and (.private|not) and .name != "LumouHub" and .name != "JewelsSimplePOC" and (.archived|not)) | .name' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
-      - name: Screenshot
+      - name: Screenshots (desktop 3840 + mobile 3840) and silent 7 s clips
+        env:
+          CLIPS: ${{ github.event.inputs.clips == 'all' && 'all' || '' }}
         run: python tools/shots.py shots ${{ steps.repos.outputs.list }}
       - name: Commit if changed
         run: |
