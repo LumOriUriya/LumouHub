@@ -2,7 +2,7 @@
  "AlbaPOC": {
   "clip": "5193dcc6d3",
   "clipM": "690f1572a2",
-  "clipP": "df1f973f23",
+  "clipP": "975bf712dc",
   "m": "04eecc67ca",
   "s": 1,
   "v": "f8741db581"
@@ -10,7 +10,7 @@
  "BakeryTeIyzhak": {
   "clip": "95b3e593d5",
   "clipM": "480114ed44",
-  "clipP": "90f8aac05e",
+  "clipP": "24d5ff3b6f",
   "m": "1c1e9e97f1",
   "s": 1,
   "v": "2e8e2d7892"
@@ -18,7 +18,7 @@
  "ElaraPOC": {
   "clip": "81aca0639a",
   "clipM": "3ba1fb09c1",
-  "clipP": "9b8eefb8d6",
+  "clipP": "fbb8d4e475",
   "m": "743db526e6",
   "s": 1,
   "v": "64c79fce21"
@@ -38,7 +38,7 @@
   "clipM": "f3d1ff8c23",
   "clipMMp4": 1,
   "clipMp4": 1,
-  "clipP": "0a24d93a0f",
+  "clipP": "a189be72bc",
   "m": "6497cb9d04",
   "s": 1,
   "v": "64a3c07820"
@@ -48,7 +48,7 @@
   "clipM": "0a99e365b8",
   "clipMMp4": 1,
   "clipMp4": 1,
-  "clipP": "73dc5c3be7",
+  "clipP": "0b58ca703f",
   "m": "d0ef28f1e9",
   "s": 1,
   "v": "84708fac67"
@@ -56,7 +56,7 @@
  "MeridianPOC": {
   "clip": "3bd46fbb97",
   "clipM": "ce21f66e73",
-  "clipP": "8bf54afe4d",
+  "clipP": "6646dbb3ff",
   "m": "0deea272ae",
   "s": 1,
   "v": "a784e2b6ba"
@@ -64,7 +64,7 @@
  "NocturnePOC": {
   "clip": "db7d83c3b9",
   "clipM": "517b5a1c11",
-  "clipP": "ae1e5e6f26",
+  "clipP": "6c6057ecf0",
   "m": "139fd20e9e",
   "s": 1,
   "v": "b768ea6738"
@@ -72,7 +72,7 @@
  "NovePOC": {
   "clip": "1accbb5f54",
   "clipM": "1f8ab900b3",
-  "clipP": "1c980787a5",
+  "clipP": "8d44386525",
   "m": "8e186ffc2f",
   "s": 1,
   "v": "a41fee6679"
@@ -80,7 +80,7 @@
  "OrvanePOC": {
   "clip": "06efc3064c",
   "clipM": "96d6cf1184",
-  "clipP": "016252ec35",
+  "clipP": "5aa14707bb",
   "m": "5148ef6f87",
   "s": 1,
   "v": "50161d1b4b"
@@ -88,7 +88,7 @@
  "OttaviaPOC": {
   "clip": "7c7c53d167",
   "clipM": "2cb0fcb09f",
-  "clipP": "366509af9d",
+  "clipP": "10be55afc0",
   "m": "3771162887",
   "s": 1,
   "v": "4c0078308c"
@@ -96,7 +96,7 @@
  "PatisseriePOC": {
   "clip": "2f86a9993b",
   "clipM": "cc2ad45a9a",
-  "clipP": "0e965f7318",
+  "clipP": "8c8edbeb3d",
   "m": "c600d1d265",
   "s": 1,
   "v": "3084b374e7"
@@ -104,7 +104,7 @@
  "SimioniYad2": {
   "clip": "1e16beca1b",
   "clipM": "a2d3486ace",
-  "clipP": "de160938ed",
+  "clipP": "2e554384e7",
   "m": "9643f174d4",
   "s": 1,
   "v": "707b6cd40a"
@@ -112,7 +112,7 @@
  "SolennePOC": {
   "clip": "26155e071f",
   "clipM": "80abda1c44",
-  "clipP": "b4d3315c00",
+  "clipP": "b3d51b701e",
   "m": "8b736382c3",
   "s": 1,
   "v": "6850461d88"
@@ -120,7 +120,7 @@
  "TabunHatzoani": {
   "clip": "6fb83a12c6",
   "clipM": "5488ed6d90",
-  "clipP": "c999441e60",
+  "clipP": "af032127c2",
   "m": "bd0ffe8767",
   "s": 1,
   "v": "3b04585d39"

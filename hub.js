@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 32;
+const BUILD = 33;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -192,7 +192,7 @@ function card(s, i) {
       v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
       v.dataset.src = `shots/clips/${repo}.webm?v=${e.clip}`;
       if (e.clipMp4) v.dataset.mp4 = `shots/clips/${repo}.mp4?v=${e.clip}`;
-      if (e.clipP) v.poster = `shots/clips/${repo}-p.webp?v=${e.clipP}`;   // a frame from ~1.75 s in, never a loading screen
+      if (e.clipP) v.poster = `shots/clips/${repo}-p.webp?v=${e.clipP}`;   // the fullest frame 1.5-3.5 s in, never a loading screen
       v.addEventListener("playing", () => v.classList.add("on"));
       shot.append(v); clipIO.observe(v);
     }
@@ -274,7 +274,8 @@ function drawThread() {
   const y = (r) => r - mr.top;
   const cards = [...$("grid").children].filter((c) => c.offsetParent);
   const rows = [];
-  for (const c of cards) { const r = c.getBoundingClientRect(); if (!rows.length || Math.abs(rows[rows.length - 1].top - r.top) > 4) rows.push({ top: r.top, bottom: r.bottom }); else rows[rows.length - 1].bottom = Math.max(rows[rows.length - 1].bottom, r.bottom); }
+  // measured from the layout (offsetTop), not getBoundingClientRect: the cards' entrance animation moves and scales them
+  for (const c of cards) { const t = c.offsetParent.getBoundingClientRect().top + c.offsetTop, r = { top: t, bottom: t + c.offsetHeight }; if (!rows.length || Math.abs(rows[rows.length - 1].top - r.top) > 4) rows.push({ top: r.top, bottom: r.bottom }); else rows[rows.length - 1].bottom = Math.max(rows[rows.length - 1].bottom, r.bottom); }
   const pts = [[A, 0]];
   let side = A;
   rows.forEach((r, i) => {

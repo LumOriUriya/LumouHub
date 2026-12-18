@@ -162,7 +162,7 @@ def record(b, repo, mobile):
 
 
 def poster(webm, dest):
-    """The card's poster: a frame about 1.75 s into the clip (past any loader), never a flat loading screen."""
+    """The card's poster: the fullest frame 1.5-3.5 s into the clip (past any loader), never a flat loading screen."""
     import cv2
     c = cv2.VideoCapture(str(webm)); fps = c.get(cv2.CAP_PROP_FPS) or 25; fps = 25 if fps > 60 else fps
     frames = []
@@ -175,7 +175,8 @@ def poster(webm, dest):
     if not frames:
         return False
     sd = [float(x.std()) for x in frames]; ref = sorted(sd)[len(sd) // 2]
-    i = min(int(1.75 * fps), len(frames) - 1)
+    lo, hi = min(int(1.5 * fps), len(frames) - 1), min(int(3.5 * fps), len(frames))
+    i = max(range(lo, max(hi, lo + 1)), key=lambda j: sd[j])   # the fullest frame between 1.5 and 3.5 s
     while i < len(frames) - 1 and sd[i] < 0.7 * ref:
         i += 1
     Image.fromarray(cv2.cvtColor(frames[i], cv2.COLOR_BGR2RGB)).save(dest, "WEBP", quality=84, method=6)
