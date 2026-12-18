@@ -2,95 +2,112 @@
  "AlbaPOC": {
   "clip": "e02089a509",
   "clipM": "cb0b7c1e25",
-  "m": "8a16f45589",
+  "m": "04eecc67ca",
   "s": 1,
-  "v": "ee7e8529e2"
+  "v": "f8741db581"
  },
  "BakeryTeIyzhak": {
   "clip": "0eedd86789",
   "clipM": "e13765a61f",
-  "m": "4be0585fa7",
+  "m": "1c1e9e97f1",
   "s": 1,
-  "v": "4ed2283f4f"
+  "v": "2e8e2d7892"
  },
  "ElaraPOC": {
   "clip": "81aca0639a",
   "clipM": "39d93da6c7",
-  "m": "ce2c68c20c",
+  "m": "743db526e6",
   "s": 1,
-  "v": "906ccbd23c"
+  "v": "64c79fce21"
  },
  "JewelsPOC": {
+  "clip": "04302e2639",
+  "clipM": "5b85ef6876",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "m": "4e4d799dfb",
+  "s": 1,
   "v": "c428322a42"
  },
  "JewelsPrestigiousPOC": {
+  "clip": "034ae69448",
+  "clipM": "f3d1ff8c23",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "m": "6497cb9d04",
   "s": 1,
-  "v": "8c63f663ae"
+  "v": "64a3c07820"
  },
  "KolboHomePOC": {
+  "clip": "678e73c650",
+  "clipM": "0a99e365b8",
+  "clipMMp4": 1,
+  "clipMp4": 1,
+  "m": "d0ef28f1e9",
+  "s": 1,
   "v": "84708fac67"
  },
  "MeridianPOC": {
   "clip": "00e8173af9",
   "clipM": "ce21f66e73",
-  "m": "ebba63126b",
+  "m": "0deea272ae",
   "s": 1,
-  "v": "6d4598286c"
+  "v": "a784e2b6ba"
  },
  "NocturnePOC": {
   "clip": "51408b85b3",
   "clipM": "4325cdd7c2",
-  "m": "af06e81837",
+  "m": "139fd20e9e",
   "s": 1,
-  "v": "b0f4b18b6e"
+  "v": "b768ea6738"
  },
  "NovePOC": {
   "clip": "2215a59ffc",
   "clipM": "d88226201e",
-  "m": "d53633e544",
+  "m": "8e186ffc2f",
   "s": 1,
-  "v": "6593d7a100"
+  "v": "a41fee6679"
  },
  "OrvanePOC": {
   "clip": "758f9257e4",
   "clipM": "2b16786a02",
-  "m": "20e25ddfb4",
+  "m": "5148ef6f87",
   "s": 1,
-  "v": "c6f590b4c5"
+  "v": "50161d1b4b"
  },
  "OttaviaPOC": {
   "clip": "f91331f417",
   "clipM": "312e4160a8",
-  "m": "9ea99573f7",
+  "m": "3771162887",
   "s": 1,
-  "v": "70ba096c7a"
+  "v": "4c0078308c"
  },
  "PatisseriePOC": {
   "clip": "9592cf07dd",
   "clipM": "40f7a0e745",
-  "m": "6bb739c9f6",
+  "m": "c600d1d265",
   "s": 1,
-  "v": "193a75b673"
+  "v": "3084b374e7"
  },
  "SimioniYad2": {
   "clip": "9fdd3dce84",
   "clipM": "1dd644a546",
-  "m": "a33fa0db25",
+  "m": "9643f174d4",
   "s": 1,
-  "v": "866c185632"
+  "v": "707b6cd40a"
  },
  "SolennePOC": {
   "clip": "a37911d3b9",
   "clipM": "80abda1c44",
-  "m": "7642661e97",
+  "m": "8b736382c3",
   "s": 1,
-  "v": "b12a86fbd5"
+  "v": "6850461d88"
  },
  "TabunHatzoani": {
   "clip": "5032a8236a",
   "clipM": "9aac7fb358",
-  "m": "657d8a6e6f",
+  "m": "bd0ffe8767",
   "s": 1,
-  "v": "2bac78967e"
+  "v": "3b04585d39"
  }
 }
