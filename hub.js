@@ -1,7 +1,6 @@
-// LumOU Hub: a chapter film of our sites, public, plus a private team area.
-// The public page shows only what is already public in this repo: the nightly screenshots and clips (shots/)
-// and sector names. Site names, links, admin buttons, tasks and calls come only after Google sign-in, from
-// public.lumou_hub() in "LumOU DB", which returns them to a verified Gmail account on lumou_hub.members.
+﻿// LumOU Hub: a private landing page for Uriya and Ori.
+// The page holds no site list. After Google sign-in it calls public.lumou_hub() in "LumOU DB",
+// which returns the sites only to a verified Gmail account on lumou_hub.members (see supabase/hub.sql).
 "use strict";
 
 const DB = {
@@ -9,8 +8,6 @@ const DB = {
   key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbHh1aWhzZnNtbnlwenZycHdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTUwMjMsImV4cCI6MjExMTg5MTAyM30.Y1mDdNGX3MtqXDED7kO2zLrP9juIHU2zxB2YaG1a4V4",
 };
 const $ = (id) => document.getElementById(id);
-const I18N = window.I18N;
-const tr = (k, v) => I18N.t(k, v);
 
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
@@ -32,33 +29,20 @@ checkVersion();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
 const root = document.documentElement;
 const motionOn = () => root.dataset.motion !== "off";
-const simpleOn = () => root.dataset.simple === "on";
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const easeOut = (x) => 1 - Math.pow(1 - x, 3);
-const easeIn = (x) => x * x * x;
 
 /* ---------------- auth ---------------- */
-// Local tests inject window.__HUB_MOCK__ = { email, sites, tasks, calls } and never reach Supabase.
+// Local tests inject window.__HUB_MOCK__ = { email, sites } and never reach Supabase.
 const MOCK = window.__HUB_MOCK__ || null;
 const sb = MOCK ? null : window.supabase.createClient(DB.url, DB.key, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
-let MEMBER = false;
 
 function setView(v) {
   document.body.dataset.view = v;
-  MEMBER = v === "member";
-  $("memberTabs").hidden = !MEMBER;
-  $("me").hidden = !MEMBER;
-  $("toolbox").hidden = !MEMBER;
-  if (!MEMBER) { $("viewTasks").hidden = true; $("viewCalls").hidden = true; $("viewSites").hidden = false; }
+  $("gate").hidden = v !== "gate";
+  $("app").hidden = v !== "app";
 }
-let msgTimer = 0;
 function gate(msg = "") {
   $("loginMsg").textContent = msg;
-  clearTimeout(msgTimer);
-  if (msg) msgTimer = setTimeout(() => ($("loginMsg").textContent = ""), 9000);
-  setView("public");
-  SITES = [];
-  buildDemos(); renderAll();
+  setView("gate");
 }
 
 async function start() {
@@ -66,44 +50,46 @@ async function start() {
 
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
-  if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash);
+  if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", location.pathname);
   if (!user) return gate();
 
   const email = (user.email || "").toLowerCase();
   if (!email.endsWith("@gmail.com")) {
     await sb.auth.signOut();
-    return gate(tr("notGmail", { email }));
+    return gate(`${email} אינו חשבון Gmail. הכניסה רק עם Gmail מורשה.`);
   }
   const { data: res, error } = await sb.rpc("lumou_hub");
-  if (error) return gate(tr("notSetup"));
+  if (error) return gate("המרכז עוד לא הוגדר במסד הנתונים (צריך להריץ את supabase/hub.sql).");
   if (!res?.member) {
     await sb.auth.signOut();
-    return gate(tr("notMember", { email }) + (res?.reason ? ` (${res.reason})` : ""));
+    return gate(`${email} לא מורשה להיכנס.` + (res?.reason ? ` (${res.reason})` : ""));
   }
   enter(user, res);
 }
 
-async function signIn() {
+$("googleBtn").addEventListener("click", async () => {
   if (MOCK) return;
   $("loginMsg").textContent = "";
   const { error } = await sb.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } },
   });
-  if (error) $("loginMsg").textContent = tr("loginFailed", { msg: error.message });
-}
-$("googleBtn").addEventListener("click", signIn);
-$("teamBtn").addEventListener("click", signIn);
+  if (error) $("loginMsg").textContent = "ההתחברות נכשלה: " + error.message;
+});
 $("logoutBtn").addEventListener("click", async () => {
   if (sb) await sb.auth.signOut();
+  $("grid").replaceChildren();
   $("taskDays").replaceChildren();
   $("callList").replaceChildren();
   CALLS = [];
-  history.replaceState(null, "", location.pathname);
-  gate(tr("loggedOut"));
+  gate("יצאתם. להתראות!");
 });
 
-/* ---------------- data ---------------- */
+/* ---------------- render ---------------- */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "לילה טוב" : h < 12 ? "בוקר טוב" : h < 17 ? "צהריים טובים" : h < 22 ? "ערב טוב" : "לילה טוב";
+}
 const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -113,640 +99,228 @@ function el(tag, cls, text) {
 }
 
 let SITES = [];
-let SHOTS = {};   // repo -> {v, s, m, clip, clipM, clipMp4, clipMMp4} from shots/manifest.json (old format: repo -> "hash")
+let SHOTS = {};   // repo -> version, from shots/manifest.json
 const shotsReady = fetch("shots/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((m) => (SHOTS = m || {})).catch(() => {});
-const man = (repo) => { const e = repo && SHOTS[repo]; return typeof e === "string" ? { v: e } : (e || {}); };
+let filter = "הכול";
 
+function enter(user, res) {
+  const meta = user.user_metadata || {};
+  const first = (meta.full_name || meta.name || "").trim().split(/\s+/)[0];
+  const name = res.name && res.name !== "LumOU" ? res.name : first || "צוות LumOU";
+  $("meMail").textContent = user.email || "";
+  const av = safeUrl(meta.avatar_url || meta.picture);
+  if (av) { $("avatar").src = av; $("avatar").referrerPolicy = "no-referrer"; $("avatar").hidden = false; }
+  $("year").textContent = new Date().getFullYear();
+
+  SITES = Array.isArray(res.sites) ? res.sites : [];
+  shotsReady.then(() => { addAutoSites(); renderStats(); renderChips(); renderGrid(); });
+  TASKS = Array.isArray(res.tasks) ? res.tasks : [];
+  renderStats();
+  renderChips();
+  renderGrid();
+  renderTasks();
+  CALLS = Array.isArray(res.calls) ? res.calls : [];
+  renderCalls();
+  if (!MOCK) { loadCalls(); flushPending(); }
+  showTab(TABS[location.hash] || "sites", false);
+  setView("app");
+  if (location.hash === "" && document.activeElement === document.body) $("main").focus({ preventScroll: true });
+}
+
+function renderStats() {}   // the stats row was removed (client, 2026-12-18)
+
+function renderChips() {
+  const groups = ["הכול", ...new Set(SITES.map((s) => s.grp))];
+  $("chips").replaceChildren(...groups.map((g) => {
+    const b = el("button", "chip", g);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(g === filter));
+    b.addEventListener("click", () => { filter = g; renderChips(); renderGrid(); });
+    return b;
+  }));
+}
+
+// Every public site in the org shows here even before anyone adds its row to the DB: the nightly
+// screenshot job lists them in shots/manifest.json. A DB row (title, group, admin link) replaces the auto card.
 // Redirect hubs and sites Uriya asked to keep off the hub (JewelsSimplePOC, 2026-12-17).
 const NOT_SITES = new Set(["JewelsPOC", "JewelsSimplePOC"]);
-// Public sector of each public repo (repo names are public: they are the screenshot file names).
-// After sign-in, lumou_hub.sites.sector wins.
-const SECTOR_OF = {
-  JewelsPrestigiousPOC: "jewelry", PatisseriePOC: "patisserie", BakeryTeIyzhak: "bakery", TabunHatzoani: "bakery",
-  SimioniYad2: "secondhand", KolboHomePOC: "homestore", MeridianPOC: "realestate", SolennePOC: "perfume",
-  OrvanePOC: "watches", ElaraPOC: "fashion", NocturnePOC: "carrental", OttaviaPOC: "restaurant", NovePOC: "cafe",
-  AlbaPOC: "dental",
-};
-const ORDER = Object.keys(SECTOR_OF);
-const GRP_SECTOR = { "תכשיטים": "jewelry", "קונדיטוריה": "patisserie", "מאפייה": "bakery", "נדל״ן": "realestate", "בשמים": "perfume",
-  "שעונים": "watches", "אופנה": "fashion", "מסעדות": "restaurant", "בתי קפה": "cafe", "כלים": "tools", "חדשים": "new" };
 const repoOf = (u) => (String(u || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
-
-// Every public site in the org shows even before anyone adds its row to the DB: the nightly screenshot job
-// lists them in shots/manifest.json. A DB row (title, sector, admin link) replaces the auto entry.
 function addAutoSites() {
   for (let i = SITES.length - 1; i >= 0; i--) if (NOT_SITES.has(repoOf(SITES[i].url))) SITES.splice(i, 1);
   const known = new Set(SITES.map((s) => repoOf(s.url)).filter(Boolean));
   for (const repo of Object.keys(SHOTS).sort()) {
     if (known.has(repo) || NOT_SITES.has(repo)) continue;
     SITES.push({ id: "auto-" + repo, grp: "חדשים", title: repo, subtitle: "נוסף אוטומטית מהארגון",
-      url: `https://lumoriuriya.github.io/${repo}/`, status: "POC", auto: true });
+      url: `https://lumoriuriya.github.io/${repo}/`, status: "POC" });
   }
+}
+function renderGrid() {
+  const list = SITES.filter((s) => filter === "הכול" || s.grp === filter);
+  $("dataMsg").hidden = SITES.length > 0;
+  $("dataMsg").textContent = SITES.length ? "" : "אין עדיין אתרים ברשימה.";
+  $("grid").replaceChildren(...list.map((s, i) => card(s, i)));
 }
 
-let DEMOS = [];   // what the portfolio shows (public: screenshot + sector; member: + title, links, admin)
-function buildDemos() {
-  const L = I18N.lang;
-  if (MEMBER) {
-    DEMOS = SITES.map((s) => {
-      const repo = repoOf(s.url);
-      const ti = s.title_i18n && s.title_i18n[L], si = s.subtitle_i18n && s.subtitle_i18n[L];
-      return {
-        id: String(s.id), repo, sector: s.sector || SECTOR_OF[repo] || GRP_SECTOR[s.grp] || (s.auto ? "new" : "new"),
-        title: ti || s.title, titleHe: !ti && L !== "he", sub: si || s.subtitle || "", subHe: !si && L !== "he",
-        url: safeUrl(s.url), admin: safeUrl(s.admin_url), status: s.status || "POC", image: safeUrl(s.image), auto: !!s.auto,
-      };
-    });
-  } else {
-    DEMOS = Object.keys(SHOTS).filter((r) => !NOT_SITES.has(r) && /^[A-Za-z0-9._-]+$/.test(r))
-      .sort((a, b) => ((ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99)) || a.localeCompare(b))
-      .map((r) => ({ id: r, repo: r, sector: SECTOR_OF[r] || "new" }));
-  }
-}
-const nameOf = (d) => (MEMBER ? d.title : tr("demoIn", { s: I18N.sector(d.sector) }));
-function shotSrc(d, kind) {
-  const e = man(d.repo);
-  if (kind === "m") {
-    if (!e.m) return null;
-    return { src: `shots/${d.repo}-m-s.webp?v=${e.m}`, srcset: `shots/${d.repo}-m-s.webp?v=${e.m} 1080w, shots/${d.repo}-m.webp?v=${e.m} 3840w` };
-  }
-  if (e.v) {
-    const big = `shots/${d.repo}.webp?v=${e.v}`;
-    return e.s ? { src: `shots/${d.repo}-s.webp?v=${e.v}`, srcset: `shots/${d.repo}-s.webp?v=${e.v} 1600w, ${big} 3840w` } : { src: big, srcset: "" };
-  }
-  return d.image ? { src: d.image, srcset: "" } : null;
-}
-function clipSrc(d, mobile) {
-  const e = man(d.repo), k = mobile ? "clipM" : "clip";
-  if (!e[k]) return null;
-  const base = `shots/clips/${d.repo}${mobile ? "-m" : ""}`;
-  return { webm: `${base}.webm?v=${e[k]}`, mp4: e[k + "Mp4"] ? `${base}.mp4?v=${e[k]}` : null };
-}
-function setVideo(v, c) {
-  v.replaceChildren();
-  if (!c) { v.removeAttribute("src"); return; }
-  for (const [src, type] of [[c.webm, "video/webm"], [c.mp4, "video/mp4"]]) {
-    if (!src) continue;
-    const s = document.createElement("source"); s.src = src; s.type = type; v.append(s);
-  }
-  v.load();
-}
-function imgFor(d, kind, alt, sizes) {
-  const s = shotSrc(d, kind);
-  const im = el("img");
-  im.alt = alt; im.decoding = "async";
-  if (s) { im.src = s.src; if (s.srcset) { im.srcset = s.srcset; im.sizes = sizes; } }
-  im.onerror = () => {
-    // screenshot missing: the DB image, then the initials
-    if (d.image && im.src.indexOf(d.image) < 0) { im.removeAttribute("srcset"); im.src = d.image; }
-    else im.replaceWith(Object.assign(el("span", "mono", (d.title || d.repo || "L").slice(0, 1)), { ariaHidden: "true" }));
-  };
-  return im;
-}
+function card(s, i) {
+  const url = safeUrl(s.url);
+  const li = el("li", "card");
+  li.style.setProperty("--i", i);
 
-/* ---------------- members ---------------- */
-function enter(user, res) {
-  const meta = user.user_metadata || {};
-  $("meMail").textContent = user.email || "";
-  const av = safeUrl(meta.avatar_url || meta.picture);
-  if (av) { $("avatar").src = av; $("avatar").referrerPolicy = "no-referrer"; $("avatar").hidden = false; }
-  $("loginMsg").textContent = "";
-  setView("member");
-  SITES = Array.isArray(res.sites) ? res.sites : [];
-  shotsReady.then(() => { addAutoSites(); buildDemos(); renderAll(); renderStats(); });
-  TASKS = Array.isArray(res.tasks) ? res.tasks : [];
-  buildDemos(); renderAll(); renderStats();
-  renderTasks();
-  CALLS = Array.isArray(res.calls) ? res.calls : [];
-  renderCalls();
-  if (!MOCK) { loadCalls(); flushPending(); }
-  showTab(TABS[location.hash] || "sites", false);
-}
-
-function renderStats() {
-  const sites = SITES.filter((s) => s.grp !== "כלים");
-  const clients = sites.filter((s) => s.status === "לקוח").length;
-  const groups = new Set(DEMOS.filter((d) => d.sector !== "tools").map((d) => d.sector)).size;
-  // the client asked for no stats row: nothing is shown (kept as an empty hidden node for old code paths)
-  $("stats").textContent = ""; void clients; void groups;
-}
-
-/* ---------------- tabs ---------------- */
-const TABS = { "#tasks": "tasks", "#calls": "calls" };
-function showTab(tab, push = true) {
-  if (!MEMBER) tab = "sites";
-  for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-  $("viewSites").hidden = tab !== "sites";
-  $("viewTasks").hidden = tab !== "tasks";
-  $("viewCalls").hidden = tab !== "calls";
-  if (push) history.replaceState(null, "", tab === "sites" ? location.pathname : "#" + tab);
-  if (tab === "sites") requestAnimationFrame(layout);
-  else scrollTo(0, 0);
-}
-for (const b of document.querySelectorAll(".tab")) b.addEventListener("click", () => showTab(b.dataset.tab));
-addEventListener("hashchange", () => {
-  if (TABS[location.hash]) showTab(TABS[location.hash], false);
-  else if (/^#ch\d$/.test(location.hash) && $("viewSites").hidden) { showTab("sites", false); $(location.hash.slice(1))?.scrollIntoView(); }
-});
-
-/* ---------------- the film: render ---------------- */
-let FILTER = "all";
-let VIEW = [];
-function sectorsInUse() {
-  const m = new Map();
-  for (const d of DEMOS) if (d.sector !== "tools") m.set(d.sector, (m.get(d.sector) || 0) + 1);
-  return [...m.entries()];
-}
-function renderAll() {
-  if (FILTER !== "all" && !DEMOS.some((d) => d.sector === FILTER)) FILTER = "all";
-  VIEW = DEMOS.filter((d) => FILTER === "all" || d.sector === FILTER);
-  renderCopy();
-  renderSectors();
-  renderFilters();
-  renderTunnel();
-  renderStack();
-  renderHero();
-  $("dataMsg").hidden = DEMOS.length > 0;
-  $("dataMsg").textContent = DEMOS.length ? "" : tr("loading");
-  requestAnimationFrame(() => { setMode(); layout(); });
-}
-function renderCopy() {
-  $("footText").textContent = tr("footer", { year: new Date().getFullYear() });
-  $("simpleLbl").textContent = simpleOn() ? tr("cinematic") : tr("simple");
-  $("simpleBtn").title = tr("simpleHint");
-  $("langSel").value = I18N.lang;
-  $("aiType").textContent = tr("aiLine");
-  $("stTitle").setAttribute("aria-label", tr("aiLine") + "*");
-  const secs = sectorsInUse().filter(([s]) => s !== "new");
-  $("secLead").textContent = tr("secLead", { n: secs.length });
-  syncMotion();
-}
-function renderSectors() {
-  const ul = $("secIndex");
-  ul.replaceChildren(...sectorsInUse().map(([s, c]) => {
-    const li = el("li"), b = el("button", null, I18N.sector(s)); b.type = "button";
-    const cnt = el("span", "cnt", String(c)); cnt.setAttribute("aria-hidden", "true"); b.append(cnt);
-    b.setAttribute("aria-label", tr("secJump", { s: I18N.sector(s) }));
-    b.addEventListener("click", () => jumpToSector(s));
-    li.append(b); return li;
-  }));
-  // a real screenshot fills the giant letters
-  const first = DEMOS.find((d) => shotSrc(d, "d"));
-  const s = first && shotSrc(first, "d");
-  $("secTitle").style.setProperty("--clip-img", s ? `url("${s.src}")` : "none");
-}
-function filterButtons(side) {
-  const all = [["all", tr("all"), DEMOS.length], ...sectorsInUse().map(([s, c]) => [s, I18N.sector(s), c])];
-  return all.map(([k, label]) => {
-    const li = el("li"), b = el("button", side ? "fbtn" : "chip", label); b.type = "button";
-    b.dataset.sector = k;
-    b.setAttribute("aria-pressed", String(FILTER === k));
-    b.addEventListener("click", () => setFilter(k));
-    li.append(b); return li;
-  });
-}
-function renderFilters() {
-  $("filterSide").replaceChildren(...filterButtons(true));
-  $("filterStrip").replaceChildren(...filterButtons(false));
-}
-function setFilter(k, scroll = true) {
-  FILTER = k;
-  renderAll();
-  if (!scroll) return;
-  requestAnimationFrame(() => {
-    if (filmMode) goTo(0);
-    else $("stackWrap").scrollIntoView({ behavior: motionOn() ? "smooth" : "auto" });
-  });
-}
-function jumpToSector(s) {
-  setFilter(s, false);
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (filmMode) goTo(0); else $("stackWrap").scrollIntoView({ behavior: motionOn() ? "smooth" : "auto" });
-    const b = document.querySelector((filmMode ? "#filterSide" : "#filterStrip") + ` button[data-sector="${s}"]`);
-    if (b) b.focus({ preventScroll: true });
-  }));
-}
-function actions(d, box, compact) {
-  const expand = el("button", compact ? "btn-line sm" : "btn-line sm", tr("expand")); expand.type = "button";
-  expand.setAttribute("aria-label", tr("expandOf", { name: nameOf(d) }));
-  expand.addEventListener("click", (e) => openDemo(d, e.currentTarget.closest(".demo")?.querySelector(".frame") || $("tframe"), e.currentTarget));
-  box.append(expand);
-  linkButtons(d, box);
-}
-function linkButtons(d, box) {
-  if (!MEMBER) return;
-  if (d.url) {
-    const go = el("a", "btn sm-btn", tr("visit")); go.href = d.url; go.target = "_blank"; go.rel = "noopener";
-    go.setAttribute("aria-label", tr("visitOf", { name: d.title }));
-    box.append(go);
-  }
-  if (d.admin) {
-    const ad = el("a", "btn-line sm", tr("admin")); ad.href = d.admin; ad.target = "_blank"; ad.rel = "noopener";
-    ad.setAttribute("aria-label", tr("adminOf", { name: d.title }));
-    box.append(ad);
-  }
-}
-function statusTag(d) {
-  const s = d.auto ? tr("isNew") : d.status === "לקוח" ? tr("client") : tr("poc");
-  return el("span", "tag-st" + (d.status === "לקוח" ? " client" : ""), s);
-}
-
-/* tunnel (film mode) */
-let ACTIVE = -1;
-function renderTunnel() {
-  $("tunnelTrack").style.setProperty("--n", Math.max(1, VIEW.length));
-  $("panels").replaceChildren(...VIEW.map((d) => {
-    const im = imgFor(d, "d", "", "var(--fw, 60vw)");
-    im.className = "panel-img";
-    im.sizes = "60vw";
-    return im;
-  }));
-  ACTIVE = -1;
-}
-/* stack (phones, simple version, motion off) */
-function renderStack() {
-  $("stack").replaceChildren(...VIEW.map((d, i) => {
-    const li = el("li", "demo");
-    const fr = el("div", "frame");
-    const dot = el("span", "dot"); dot.setAttribute("aria-hidden", "true"); fr.append(dot);
-    const btn = el("button", "shot"); btn.type = "button";
-    btn.setAttribute("aria-label", tr("expandOf", { name: nameOf(d) }));
-    const phone = matchMedia("(max-width: 760px)").matches;
-    const kind = phone && shotSrc(d, "m") ? "m" : "d";
-    const im = imgFor(d, kind, "", phone ? "100vw" : "(min-width: 1200px) 33vw, 50vw");
-    im.loading = i < 2 ? "eager" : "lazy";
-    btn.append(im);
-    const c = clipSrc(d, kind === "m");
-    if (c) {
-      const v = el("video", "clip"); v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
-      v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "none"; v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
-      v.dataset.webm = c.webm; if (c.mp4) v.dataset.mp4 = c.mp4;
+  const shot = el("div", "shot");
+  // Prefer tonight's screenshot of the live site (shots/<Repo>.webp, made by the "Site screenshots"
+  // workflow), then the image set in the DB, then the initials.
+  const repo = repoOf(s.url);
+  const e = repo && SHOTS[repo] ? (typeof SHOTS[repo] === "string" ? { v: SHOTS[repo] } : SHOTS[repo]) : {};
+  const fresh = e.v ? `shots/${repo}${e.s ? "-s" : ""}.webp?v=${e.v}` : null;
+  const img = fresh || safeUrl(s.image);
+  if (img) {
+    if (!fresh && s.image_fit === "contain") shot.classList.add("contain");
+    const im = el("img");
+    im.src = img; im.alt = ""; im.decoding = "async";
+    if (fresh && e.s) { im.srcset = `shots/${repo}-s.webp?v=${e.v} 1600w, shots/${repo}.webp?v=${e.v} 3840w`; im.sizes = "(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw"; }
+    const initialsOnly = () => { im.remove(); shot.classList.remove("contain"); shot.classList.add("gen"); shot.append(el("span", "mono", initials(s.title))); };
+    im.onerror = () => {
+      const db = safeUrl(s.image);
+      if (fresh && db && im.src.indexOf("/shots/") > -1) { im.src = db; if (s.image_fit === "contain") shot.classList.add("contain"); }
+      else initialsOnly();
+    };
+    shot.append(im);
+    // the site itself, in motion: a silent looping clip of the live site, played only while the card is in view
+    if (e.clip) {
+      const v = el("video", "clip");
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = "none";
+      v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+      v.dataset.src = `shots/clips/${repo}.webm?v=${e.clip}`;
+      if (e.clipMp4) v.dataset.mp4 = `shots/clips/${repo}.mp4?v=${e.clip}`;
       v.addEventListener("playing", () => v.classList.add("on"));
-      btn.append(v); clipIO.observe(v);
+      shot.append(v); clipIO.observe(v);
     }
-    btn.addEventListener("click", () => openDemo(d, fr, btn));
-    fr.append(btn);
-    const meta = el("div", "demo-meta");
-    meta.append(el("span", "n", `${String(i + 1).padStart(2, "0")} / ${String(VIEW.length).padStart(2, "0")}`));
-    meta.querySelector(".n").dir = "ltr";
-    if (MEMBER) {
-      meta.append(el("span", "sec", I18N.sector(d.sector)));
-      const h = el("h3", null, d.title); if (d.titleHe) h.lang = "he";
-      h.append(statusTag(d)); meta.append(h);
-    } else {
-      meta.append(Object.assign(el("h3", null, I18N.sector(d.sector))));
-    }
-    const acts = el("div", "demo-acts");
-    actions(d, acts);
-    li.append(fr, meta, acts);
-    return li;
-  }));
-}
+  } else {
+    shot.classList.add("gen");
+    shot.append(el("span", "mono", initials(s.title)));
+  }
+  const num = el("span", "num", String(SITES.indexOf(s) + 1).padStart(2, "0"));
+  num.setAttribute("aria-hidden", "true");
+  const pill = el("span", "pill" + (s.status === "לקוח" ? " client" : ""), s.status || "POC");
+  shot.append(num, pill);
 
-// clips play only while in view, never with motion off (the poster image stays)
-const clipIO = new IntersectionObserver((es) => { for (const e of es) { e.target._seen = e.isIntersecting; syncClip(e.target); } }, { threshold: 0.35 });
+  const body = el("div", "body");
+  body.append(el("span", "grp", s.grp));
+  const h3 = el("h2");
+  const a = el("a", null, s.title);
+  if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
+  h3.append(a);
+  body.append(h3);
+  if (s.subtitle) body.append(el("p", "sub", s.subtitle));
+  if (url) {
+    const host = el("p", "host", url.replace(/^https:\/\//, "").replace(/\/$/, ""));
+    host.dir = "ltr";
+    body.append(host);
+  }
+
+  const actions = el("div", "actions");
+  if (url) {
+    const go = el("a", "btn");
+    go.href = url; go.target = "_blank"; go.rel = "noopener";
+    go.append(document.createTextNode("לאתר"));
+    go.setAttribute("aria-label", `לאתר ${s.title} (נפתח בכרטיסייה חדשה)`);
+    actions.append(go);
+  }
+  const adm = safeUrl(s.admin_url);
+  if (adm) {
+    const ad = el("a", "btn-line", "ניהול");
+    ad.href = adm; ad.target = "_blank"; ad.rel = "noopener";
+    ad.setAttribute("aria-label", `ניהול ${s.title} (נפתח בכרטיסייה חדשה)`);
+    actions.append(ad);
+  }
+  body.append(actions);
+  li.append(shot, body);
+  return li;
+}
+const initials = (t) => (t || "L").replace(/[^A-Za-z֐-׿]/g, "").slice(0, 1) || "L";
+
+
+// Clips play only while in view and never with the motion button off (the screenshot stays as the poster).
+const clipIO = new IntersectionObserver((es) => { for (const x of es) { x.target._seen = x.isIntersecting; syncClip(x.target); } }, { threshold: 0.3 });
 function syncClip(v) {
   if (v._seen && motionOn() && !document.hidden) {
-    if (!v.querySelector("source")) setVideo(v, { webm: v.dataset.webm, mp4: v.dataset.mp4 || null });
+    if (!v.querySelector("source")) {
+      for (const [src, type] of [[v.dataset.src, "video/webm"], [v.dataset.mp4, "video/mp4"]]) {
+        if (!src) continue;
+        const so = document.createElement("source"); so.src = src; so.type = type; v.append(so);
+      }
+      v.load();
+    }
     v.play().catch(() => {});
   } else v.pause();
 }
 const syncClips = () => document.querySelectorAll("video.clip").forEach(syncClip);
 document.addEventListener("visibilitychange", syncClips);
 
-/* hero: a real clip of one of our sites, in the dashed frame on the laser cross */
-let heroIdx = 0;
-function heroList() { const c = DEMOS.filter((d) => clipSrc(d, false)); return c.length ? c : DEMOS.filter((d) => shotSrc(d, "d")); }
-function renderHero() {
-  const list = heroList();
-  if (!list.length) { $("heroFrame").hidden = true; return; }
-  $("heroFrame").hidden = false;
-  const d = list[heroIdx % list.length];
-  const s = shotSrc(d, "d");
-  const im = $("heroImg");
-  if (s && im.dataset.src !== s.src) { im.src = s.src; if (s.srcset) { im.srcset = s.srcset; im.sizes = "(max-width: 760px) 100vw, 40vw"; } im.dataset.src = s.src; }
-  const v = $("heroVid"), c = clipSrc(d, false);
-  if (c && v.dataset.src !== c.webm) {
-    v.dataset.src = c.webm; v.classList.remove("on"); v.loop = list.filter((x) => clipSrc(x, false)).length < 2;
-    setVideo(v, c);
-  }
-  playHero();
-}
-$("heroVid").addEventListener("playing", () => $("heroVid").classList.add("on"));
-$("heroVid").addEventListener("ended", () => { heroIdx++; renderHero(); });
-$("heroVid").addEventListener("error", () => $("heroVid").classList.remove("on"), true);
-let heroSeen = true;
-function playHero() {
-  const v = $("heroVid");
-  if (!v.querySelector("source")) return;
-  if (motionOn() && heroSeen && !document.hidden) v.play().catch(() => {}); else v.pause();
-}
-new IntersectionObserver((es) => { heroSeen = es[0].isIntersecting; playHero(); }).observe($("ch0"));
-
-/* ---------------- the film: motion ---------------- */
-let filmMode = false;
-function setMode() {
-  const want = motionOn() && !simpleOn() && innerWidth >= 761 && VIEW.length > 0;
-  if (want !== filmMode) {
-    filmMode = want;
-    root.classList.toggle("film-mode", filmMode);
-    renderStack();   // phone vs desktop shots
-  }
-  // the hidden mode is out of the tab order and away from screen readers
-  $("tunnelTrack").inert = !filmMode;
-  $("stackWrap").inert = filmMode;
-}
-
-let PATH = null;   // samples of the thread: [{y, l}]
-let PATH_LEN = 1;
-function layout() {
-  if ($("viewSites").hidden) return;
-  // frame size for the tunnel
-  const st = $("tunnelStage");
-  if (filmMode) {
-    const w = st.clientWidth, h = st.clientHeight;
-    const fw = Math.round(Math.min(w * 0.54, (h - 170) * 1.6, 1120));
-    st.style.setProperty("--fw", fw + "px");
-  }
-  drawThread();
-  onScroll();
-}
-
-// One path: from the hero's laser down through every chapter, crossing sides in the gaps between chapters.
+/* ---------------- the red laser line ---------------- */
+// One path down the page, behind the content: it runs in the side margin and crosses only in the empty gaps
+// between the rows of cards, so it never passes over a card's text. It keeps drawing as you scroll.
+let PATH = null, PATH_LEN = 1;
 function drawThread() {
-  const film = $("viewSites"), svg = $("thread");
-  if (simpleOn()) return;
-  const W = film.clientWidth, H = film.scrollHeight;
+  const main = $("main"), svg = $("thread");
+  if (document.body.dataset.view !== "app" || !main.offsetHeight) return;
+  const W = main.clientWidth, H = main.scrollHeight;
   svg.setAttribute("width", W); svg.setAttribute("height", H);
-  const rtl = root.dir === "rtl";
-  const pad = parseFloat(getComputedStyle(document.body).getPropertyValue("--pad")) || parseFloat(getComputedStyle(root).getPropertyValue("--pad")) || 40;
-  const m = Math.max(9, pad / 2);
-  const startX = rtl ? m : W - m, endX = rtl ? W - m : m;   // inline-start / inline-end margins
-  const top = (e) => e.getBoundingClientRect().top - film.getBoundingClientRect().top;
-  const ch = [0, 1, 2, 3, 4, 5].map((i) => $("ch" + i));
-  const hero = ch[0];
-  const pts = [];
-  const phone = innerWidth <= 760;
-  const vx = phone ? endX : W / 2;   // on phones the laser runs down the margin, never through the text
-  pts.push([vx, top(hero) + hero.offsetHeight * (phone ? 0.5 : 0.44)]);
-  pts.push([vx, top(hero) + hero.offsetHeight - 10]);
-  const sides = [null, endX, startX, endX, startX];
-  // the side runs stay in the page margin; the crossings happen in the empty band between two chapters
-  const hh = $("top").offsetHeight;
-  for (let i = 1; i <= 4; i++) {
-    const t0 = top(ch[i]), h = ch[i].offsetHeight;
-    pts.push([sides[i], t0 + hh + 34]);
-    pts.push([sides[i], t0 + h - 30]);
-  }
-  const dot = $("threadEnd").querySelector("i").getBoundingClientRect();
-  const fr = film.getBoundingClientRect();
-  const dy = dot.top - fr.top + dot.height / 2, dx = dot.left - fr.left + dot.width / 2;
-  pts.push([sides[1], top(ch[5]) + hh + 34]);
-  pts.push([sides[1], dy]);   // down the margin, then along the line under the stats to the end dot
-  pts.push([dx, dy]);
-  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  const mr = main.getBoundingClientRect();
+  const rtl = document.documentElement.dir === "rtl";
+  const m = Math.max(10, Math.min(30, (W - ($("grid").clientWidth || W)) / 4));
+  const A = rtl ? W - m : m, B = rtl ? m : W - m;           // the two margins
+  const y = (r) => r - mr.top;
+  const cards = [...$("grid").children].filter((c) => c.offsetParent);
+  const rows = [];
+  for (const c of cards) { const r = c.getBoundingClientRect(); if (!rows.length || Math.abs(rows[rows.length - 1].top - r.top) > 4) rows.push({ top: r.top, bottom: r.bottom }); else rows[rows.length - 1].bottom = Math.max(rows[rows.length - 1].bottom, r.bottom); }
+  const pts = [[A, 0]];
+  let side = A;
+  rows.forEach((r, i) => {
+    const gap = i < rows.length - 1 ? (r.bottom + rows[i + 1].top) / 2 : r.bottom + 30;
+    pts.push([side, y(gap)]);
+    side = side === A ? B : A;
+    pts.push([side, y(gap)]);
+  });
+  pts.push([side, H - 20]);
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) {
     const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    const dy = (y1 - y0) / 2;
-    d += ` C${x0.toFixed(1)} ${(y0 + dy).toFixed(1)} ${x1.toFixed(1)} ${(y1 - dy).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    if (y0 === y1) d += ` L${x1.toFixed(1)} ${y1.toFixed(1)}`;   // the crossing: straight along the gap
+    else { const k = Math.min(60, (y1 - y0) / 2); d += ` L${x0.toFixed(1)} ${(y1 - k).toFixed(1)} Q${x0.toFixed(1)} ${y1.toFixed(1)} ${x0.toFixed(1)} ${y1.toFixed(1)}`; }
   }
   $("thGlow").setAttribute("d", d); $("thCore").setAttribute("d", d);
   const p = $("thCore");
-  PATH_LEN = p.getTotalLength() || 1;
-  PATH = [];
-  const N = 600;
-  for (let i = 0; i <= N; i++) {
-    const l = (PATH_LEN * i) / N, q = p.getPointAtLength(l);
-    PATH.push({ l, x: q.x, y: q.y });
-  }
+  PATH_LEN = p.getTotalLength() || 1; PATH = [];
+  for (let i = 0; i <= 500; i++) { const l = (PATH_LEN * i) / 500, q = p.getPointAtLength(l); PATH.push({ l, x: q.x, y: q.y }); }
+  scrollThread();
 }
-function threadAt(y) {
-  if (!PATH) return null;
-  let lo = 0, hi = PATH.length - 1;
-  if (y <= PATH[0].y) return PATH[0];
-  if (y >= PATH[hi].y) return PATH[hi];
-  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (PATH[mid].y < y) lo = mid; else hi = mid; }
-  return PATH[hi];
+function scrollThread() {
+  if (!PATH) return;
+  const target = innerHeight * 0.7 - $("main").getBoundingClientRect().top;
+  let q = PATH[PATH.length - 1];
+  if (motionOn()) { q = PATH[0]; for (const s of PATH) { if (s.y > target) break; q = s; } }
+  const off = 1 - q.l / PATH_LEN;
+  $("thCore").style.strokeDashoffset = off; $("thGlow").style.strokeDashoffset = off;
+  const hd = $("thHead");
+  if (motionOn() && off > 0.002) { hd.setAttribute("cx", q.x); hd.setAttribute("cy", q.y); hd.style.opacity = 1; } else hd.style.opacity = 0;
 }
+let thTick = false;
+addEventListener("scroll", () => { if (!thTick) { thTick = true; requestAnimationFrame(() => { thTick = false; scrollThread(); }); } }, { passive: true });
+addEventListener("resize", () => { clearTimeout(drawThread.t); drawThread.t = setTimeout(drawThread, 150); });
+new ResizeObserver(() => { clearTimeout(drawThread.t); drawThread.t = setTimeout(drawThread, 150); }).observe(document.body);
 
-let ticking = false;
-addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; onScroll(); }); } }, { passive: true });
-addEventListener("resize", () => { clearTimeout(layout.t); layout.t = setTimeout(() => { setMode(); layout(); }, 120); });
-function onScroll() {
-  if ($("viewSites").hidden) return;
-  chapterNow();
-  const film = $("viewSites");
-  const fr = film.getBoundingClientRect();
-  // thread drawn up to 62% of the viewport
-  if (PATH && !simpleOn()) {
-    const on = motionOn();
-    const q = on ? threadAt(innerHeight * 0.62 - fr.top) : PATH[PATH.length - 1];
-    const off = 1 - q.l / PATH_LEN;
-    $("thCore").style.strokeDashoffset = off; $("thGlow").style.strokeDashoffset = off;
-    const head = $("thHead");
-    if (on && off > 0.002) { head.setAttribute("cx", q.x); head.setAttribute("cy", q.y); head.style.opacity = 1; } else head.style.opacity = 0;
-  }
-  if (filmMode) tunnel();
-  sectorsScroll();
-  blueprint();
+/* ---------------- tabs ---------------- */
+const TABS = { "#tasks": "tasks", "#calls": "calls" };
+function showTab(tab, push = true) {
+  for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+  $("viewSites").hidden = tab !== "sites";
+  $("viewTasks").hidden = tab !== "tasks";
+  $("viewCalls").hidden = tab !== "calls";
+  if (push) history.replaceState(null, "", tab === "sites" ? location.pathname : "#" + tab);
 }
+for (const b of document.querySelectorAll(".tab")) b.addEventListener("click", () => showTab(b.dataset.tab));
 
-function chapterNow() {
-  let cur = 0;
-  for (let i = 0; i <= 5; i++) { const r = $("ch" + i).getBoundingClientRect(); if (r.top <= innerHeight * 0.45) cur = i; }
-  if (chapterNow.cur === cur) return;
-  chapterNow.cur = cur;
-  const n = String(cur).padStart(2, "0");
-  $("cNow").textContent = n; $("cNowM").textContent = n;
-  for (const a of $("chapList").querySelectorAll("a")) {
-    if (a.getAttribute("href") === "#ch" + cur) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
-  }
-  if (cur === 1) typeStatement();
-}
-
-// 01: "Built with AI*" types in once, then the iridescent edge glow sweeps the screen once
-let typed = false;
-function typeStatement() {
-  if (typed) return;
-  typed = true;
-  const s = $("aiType"), full = tr("aiLine");
-  if (!motionOn()) { s.textContent = full; return; }
-  const chars = [...full];
-  let i = 0;
-  s.classList.add("typing");
-  s.textContent = "";
-  const step = () => {
-    i++;
-    s.textContent = chars.slice(0, i).join("");
-    if (i < chars.length) setTimeout(step, 55 + Math.random() * 40);
-    else { s.classList.remove("typing"); s.textContent = tr("aiLine"); const g = $("edgeGlow"); g.classList.remove("go"); void g.offsetWidth; g.classList.add("go"); }
-  };
-  setTimeout(step, 250);
-}
-$("edgeGlow").addEventListener("animationend", () => $("edgeGlow").classList.remove("go"));
-
-// 02: the screenshot inside the giant letters drifts with the scroll
-function sectorsScroll() {
-  if (!motionOn()) return;
-  const r = $("ch2").getBoundingClientRect();
-  const p = clamp(1 - (r.top + r.height) / (innerHeight + r.height), 0, 1);
-  $("secTitle").style.setProperty("--clip-y", (10 + p * 70).toFixed(1) + "%");
-}
-
-// 03: the tunnel. Each demo flies out of the depth (2D scale + translate), lands in the frame, then passes the viewer.
-function tunnelPos() {
-  const tr0 = $("tunnelTrack"), st = $("tunnelStage");
-  const total = Math.max(1, tr0.offsetHeight - st.offsetHeight);
-  const p = clamp(-tr0.getBoundingClientRect().top / total, 0, 1);
-  const N = VIEW.length;
-  return { p, N, total, pos: p * (N - 0.45) - 0.35 };
-}
-function goTo(i) {
-  const { N, total } = tunnelPos();
-  const p = clamp((clamp(i, 0, N - 1) + 0.25 + 0.35) / (N - 0.45), 0, 1);
-  const top = $("tunnelTrack").getBoundingClientRect().top + scrollY;
-  scrollTo({ top: top + p * total, behavior: motionOn() ? "smooth" : "auto" });
-}
-function tunnel() {
-  const { pos, N } = tunnelPos();
-  const st = $("tunnelStage");
-  const fw = parseFloat(st.style.getPropertyValue("--fw")) || 800;
-  const imgs = $("panels").children;
-  for (let i = 0; i < imgs.length; i++) {
-    const t = pos - i, im = imgs[i];
-    const ang = i * 2.39996, R = fw * 0.42;   // golden-angle spread around the laser
-    const ox = Math.cos(ang) * R, oy = Math.sin(ang) * R * 0.6;
-    let s = 0, x = 0, y = 0, o = 0;
-    if (t >= -1 && t < 0) { const e = easeOut(t + 1); s = 0.08 + 0.92 * e; x = ox * 0.5 * (1 - e); y = oy * 0.5 * (1 - e); o = clamp((t + 1) * 2.2, 0, 1); }
-    else if (t >= 0 && t < 0.55) { s = 1; o = 1; }
-    else if (t >= 0.55 && t < 1) {
-      // passes the viewer: grows and leaves toward the inline-end side, away from the sector list, fully opaque
-      // until it is mostly out of the frame (no double exposure over the landed demo)
-      const k = easeIn((t - 0.55) / 0.45), dir = root.dir === "rtl" ? -1 : 1;
-      s = 1 + 0.6 * k; x = dir * k * (st.clientWidth * 0.5 + fw * 0.9); y = (i % 2 ? -1 : 1) * k * fw * 0.12; o = k > 0.85 ? (1 - k) / 0.15 : 1;
-    }
-    im.style.opacity = o.toFixed(3);
-    im.style.transform = o ? `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)})` : "scale(0)";
-    im.style.zIndex = t >= 0.55 ? 3 : 1;
-  }
-  const fv = $("fvid"), ta = pos - clamp(Math.floor(pos + 0.3), 0, N - 1);
-  const show = motionOn() && ta >= -0.05 && ta < 0.55 && fv.querySelector("source");
-  fv.classList.toggle("on", !!show && fv.readyState >= 2);
-  if (show && fv.paused) fv.play().catch(() => {}); else if (!show && !fv.paused) fv.pause();
-  $("rings").style.setProperty("--rs", (1 + ((pos + 10) % 1) * 0.35).toFixed(4));
-  const a = clamp(Math.floor(pos + 0.3), 0, N - 1);
-  if (a !== ACTIVE) setActive(a);
-}
-function setActive(a) {
-  ACTIVE = a;
-  const d = VIEW[a];
-  if (!d) return;
-  $("tcount").textContent = `${String(a + 1).padStart(2, "0")} / ${String(VIEW.length).padStart(2, "0")}`;
-  $("tsector").textContent = MEMBER ? I18N.sector(d.sector) : "";
-  $("tsector").hidden = !MEMBER;
-  const h = $("ttitle");
-  h.textContent = MEMBER ? d.title : I18N.sector(d.sector);
-  if (MEMBER && d.titleHe) h.lang = "he"; else h.removeAttribute("lang");
-  const tag = $("ftag");
-  tag.hidden = !MEMBER;
-  if (MEMBER) { tag.textContent = d.auto ? tr("isNew") : d.status === "לקוח" ? tr("client") : tr("poc"); tag.className = "ftag" + (d.status === "לקוח" ? " client" : ""); }
-  $("frameHit").setAttribute("aria-label", tr("expandOf", { name: nameOf(d) }));
-  const box = $("tacts"); box.replaceChildren(); actions(d, box);
-  const fv = $("fvid"); fv.classList.remove("on"); setVideo(fv, clipSrc(d, false));
-  for (const b of $("filterSide").querySelectorAll("button")) b.classList.toggle("lit", b.dataset.sector === d.sector);
-  $("tPrev").disabled = a === 0; $("tNext").disabled = a === VIEW.length - 1;
-}
-$("frameHit").addEventListener("click", (e) => { const d = VIEW[ACTIVE]; if (d) openDemo(d, $("tframe"), e.currentTarget); });
-$("tPrev").addEventListener("click", () => goTo(ACTIVE - 1));
-$("tNext").addEventListener("click", () => goTo(ACTIVE + 1));
-
-// 04: the blueprint draws itself, and the steps light up with it
-function blueprint() {
-  const paths = $("blueprint").querySelectorAll("path");
-  const steps = $("steps").children;
-  let p = 1;
-  if (motionOn() && !simpleOn()) {
-    const r = $("blueprint").getBoundingClientRect();
-    p = clamp((innerHeight * 0.92 - r.top) / (r.height + innerHeight * 0.45), 0, 1);
-  }
-  const n = paths.length;
-  paths.forEach((el2, i) => el2.style.setProperty("--d", (1 - clamp(p * n * 1.15 - i, 0, 1)).toFixed(3)));
-  for (let i = 0; i < steps.length; i++) steps[i].classList.toggle("lit", p >= i / steps.length + 0.02);
-}
-
-/* ---------------- full-screen demo (the frame grows into it, FLIP) ---------------- */
-let dlgFrom = null;
-function openDemo(d, fromEl, opener) {
-  dlgFrom = opener || null;
-  $("dSector").textContent = I18N.sector(d.sector);
-  const h = $("dTitle");
-  h.textContent = nameOf(d);
-  if (MEMBER && d.titleHe) h.lang = "he"; else h.removeAttribute("lang");
-  const big = shotSrc(d, "d");
-  const im = $("dImg");
-  im.alt = tr("shotAlt", { s: I18N.sector(d.sector) });
-  if (big) { im.src = big.src; if (big.srcset) { im.srcset = big.srcset; im.sizes = "(max-width: 900px) 100vw, 74vw"; } else im.removeAttribute("srcset"); }
-  const ms = shotSrc(d, "m"), mc = clipSrc(d, true);
-  $("dPhone").hidden = !ms && !mc;
-  const imM = $("dImgM");
-  imM.alt = tr("shotAltM", { s: I18N.sector(d.sector) });
-  if (ms) { imM.src = ms.src; imM.srcset = ms.srcset; imM.sizes = "(max-width: 900px) 100vw, 22vw"; imM.hidden = false; } else imM.hidden = true;
-  const v = $("dVid");
-  v.setAttribute("aria-label", tr("clipLabel"));
-  setVideo(v, mc);
-  v.hidden = !mc;
-  if (mc && motionOn()) v.play().catch(() => {});
-  $("dSub").textContent = MEMBER ? d.sub : tr("privateNote");
-  if (MEMBER && d.subHe) $("dSub").lang = "he"; else $("dSub").removeAttribute("lang");
-  const acts = $("dActs"); acts.replaceChildren(); linkButtons(d, acts);
-  const dlg = $("demoDlg");
-  dlg.showModal();
-  $("dClose").focus();
-  if (motionOn() && fromEl && fromEl.getBoundingClientRect) {
-    const r = fromEl.getBoundingClientRect();
-    const W = innerWidth, H = innerHeight;
-    if (r.width > 0 && r.height > 0) {
-      $("dInner").animate([
-        { transform: `translate(${r.left}px, ${r.top}px) scale(${r.width / W}, ${r.height / H})`, opacity: 0.4 },
-        { transform: "none", opacity: 1 },
-      ], { duration: 600, easing: "cubic-bezier(.23,1,.32,1)" });
-    }
-  }
-}
-$("dClose").addEventListener("click", () => $("demoDlg").close());
-$("demoDlg").addEventListener("close", () => { $("dVid").pause(); if (dlgFrom && dlgFrom.isConnected) dlgFrom.focus({ preventScroll: true }); });
-
-/* ---------------- header: chapters menu, language, simple version ---------------- */
-$("chapBtn").addEventListener("click", () => {
-  const open = !$("chapNav").classList.contains("open");
-  $("chapNav").classList.toggle("open", open);
-  $("chapBtn").setAttribute("aria-expanded", String(open));
-  if (open) $("chapList").querySelector("a").focus();
-});
-function closeChap() { $("chapNav").classList.remove("open"); $("chapBtn").setAttribute("aria-expanded", "false"); }
-$("chapList").addEventListener("click", (e) => {
-  const a = e.target.closest("a"); if (!a) return;
-  if ($("viewSites").hidden) showTab("sites");
-  if ($("chapNav").classList.contains("open")) { closeChap(); }
-  const target = $(a.getAttribute("href").slice(1));
-  if (target) { e.preventDefault(); target.scrollIntoView({ behavior: motionOn() ? "smooth" : "auto" }); history.replaceState(null, "", a.getAttribute("href")); target.setAttribute("tabindex", "-1"); target.focus({ preventScroll: true }); }
-});
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("chapNav").classList.contains("open")) { closeChap(); $("chapBtn").focus(); } });
-document.addEventListener("click", (e) => { if ($("chapNav").classList.contains("open") && !e.target.closest("#chapNav, #chapBtn")) closeChap(); });
-
-$("langSel").addEventListener("change", (e) => I18N.set(e.target.value));
-document.addEventListener("hub:lang", () => {
-  typed = false;
-  buildDemos(); renderAll(); if (MEMBER) renderStats();
-  if (chapterNow.cur === 1) typeStatement();
-});
-$("simpleBtn").addEventListener("click", () => {
-  root.dataset.simple = simpleOn() ? "off" : "on";
-  try { localStorage.setItem("hubSimple", root.dataset.simple); } catch (e) {}
-  renderAll();
-  $("main").focus({ preventScroll: true });
-  scrollTo(0, 0);
-});
 /* ---------------- tasks ---------------- */
 // Rows come only from public.lumou_hub() (never from the page source). Ticks and notes are saved through
 // public.lumou_hub_task_save / lumou_hub_stop_save, which accept members only.
@@ -1424,7 +998,7 @@ function callCard(c) {
 function syncMotion() {
   const on = motionOn();
   $("motionBtn").setAttribute("aria-pressed", String(!on));
-  $("motionLbl").textContent = on ? tr("motionOff") : tr("motionOn");
+  $("motionLbl").textContent = on ? "עצירת אנימציות" : "הפעלת אנימציות";
   $("motionBtn").title = $("motionLbl").textContent;
   $("motionBtn").querySelector("path").setAttribute("d", on ? "M7 5h3v14H7zM14 5h3v14h-3z" : "M8 5v14l11-7z");
 }
@@ -1432,15 +1006,69 @@ $("motionBtn").addEventListener("click", () => {
   root.dataset.motion = motionOn() ? "off" : "on";
   try { localStorage.setItem("siteMotion", root.dataset.motion); } catch (e) {}
   syncMotion();
-  playHero(); syncClips(); if (!motionOn()) $("fvid").pause();
-  if (!motionOn()) { $("aiType").textContent = tr("aiLine"); $("aiType").classList.remove("typing"); }
-  setMode(); layout();
+  syncClips(); scrollThread();
+  if (motionOn()) stars.play();
 });
-
-I18N.apply();
 syncMotion();
-buildDemos(); renderAll();
-shotsReady.then(() => { if (!MEMBER) { buildDemos(); renderAll(); } });
-if (document.fonts) document.fonts.ready.then(() => layout());
-addEventListener("load", () => layout());
-start().catch(() => gate(tr("broken")));
+
+/* ---------------- cursor glow ---------------- */
+addEventListener("pointermove", (e) => {
+  if (!motionOn()) return;
+  $("glow").style.left = e.clientX + "px";
+  $("glow").style.top = e.clientY + "px";
+}, { passive: true });
+
+/* ---------------- starfield / constellation ---------------- */
+const stars = (() => {
+  const c = $("stars"), ctx = c.getContext("2d");
+  let w, h, dpr, pts = [], mouse = { x: -999, y: -999 }, raf = 0;
+  function size() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    w = c.clientWidth; h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(140, (w * h) / 11000));
+    pts = Array.from({ length: n }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.12, vy: (Math.random() - 0.5) * 0.12,
+      r: Math.random() * 1.3 + 0.3, p: Math.random() * Math.PI * 2,
+      hue: Math.random() < 0.5 ? "120,210,255" : "170,150,255",
+    }));
+    draw(0, true);
+  }
+  function draw(t, still) {
+    ctx.clearRect(0, 0, w, h);
+    for (const s of pts) {
+      if (!still) { s.x = (s.x + s.vx + w) % w; s.y = (s.y + s.vy + h) % h; }
+      const a = 0.35 + 0.45 * Math.sin(t / 900 + s.p) ** 2;
+      ctx.fillStyle = `rgba(${s.hue},${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    }
+    if (still) return;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], da = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+      if (da > 190) continue;
+      for (let j = i + 1; j < pts.length; j++) {
+        const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 110) {
+          ctx.strokeStyle = `rgba(120,170,255,${(1 - d / 110) * (1 - da / 190) * 0.7})`;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+  }
+  function loop(t) {
+    if (!motionOn() || document.hidden) { raf = 0; return; }
+    draw(t, false);
+    raf = requestAnimationFrame(loop);
+  }
+  function play() { if (!raf && motionOn()) raf = requestAnimationFrame(loop); }
+  addEventListener("resize", size);
+  addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+  document.addEventListener("visibilitychange", play);
+  size(); play();
+  return { play };
+})();
+
+start().catch(() => gate("משהו השתבש. נסו לרענן."));

@@ -104,7 +104,7 @@ def cv2_pipe(src, webm):
         if not ok:
             break
         i += 1
-        if i <= int(1.2 * fps):
+        if i <= int(1.2 * fps) or (n == 0 and float(fr.std()) < 4):   # loading second / white loader frames
             continue
         enc.stdin.write(cv2.imencode('.jpg', fr, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tobytes()); n += 1
     enc.stdin.close(); enc.wait(); cap.release()
@@ -120,7 +120,7 @@ def record(b, repo, mobile):
                         record_video_dir=str(tmp), record_video_size={"width": vw, "height": vh})
     pg = ctx.new_page()
     open_site(pg, repo)
-    pg.wait_for_timeout(1800)
+    pg.wait_for_timeout(int(os.environ.get("CLIP_WAIT", "3500")))   # past the site's loader
     for _ in range(50):                 # ~5 s of smooth scrolling through the opening chapters
         if mobile:
             pg.evaluate(f"window.scrollBy(0,{vh * 0.045})")
@@ -155,7 +155,21 @@ def record(b, repo, mobile):
     if not done:
         shutil.copyfile(src, webm)
     shutil.rmtree(tmp, ignore_errors=True)
+    if blank(webm):
+        webm.unlink(); mp4.unlink() if mp4.exists() else None
+        raise RuntimeError("blank clip (the site was still loading)")
     return webm
+
+
+def blank(f):
+    """A clip whose middle frame is one flat colour is a loading screen, not the site."""
+    try:
+        import cv2
+    except ImportError:
+        return False
+    c = cv2.VideoCapture(str(f)); n = int(c.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+    c.set(cv2.CAP_PROP_POS_FRAMES, max(0, n // 2)); ok, fr = c.read(); c.release()
+    return bool(ok) and float(fr.std()) < 4
 
 
 with sync_playwright() as p:

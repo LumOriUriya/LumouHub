@@ -5,283 +5,138 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="theme-color" content="#0D0B0A" />
+  <meta name="theme-color" content="#04061a" />
   <!-- refuses to run inside another site's frame (GitHub Pages cannot send frame-ancestors) -->
   <style id="antiClickjack">html{display:none !important}</style>
   <script>if (self === top) { document.getElementById("antiClickjack").remove(); } else { top.location = self.location; }</script>
   <script>
-    // before paint: language + direction, motion, simple version
-    (function () {
-      var h = document.documentElement, L = ["he", "en", "ru", "ar"], q = null, s = null, c = null, m = null, sv = null;
-      try { var u = new URLSearchParams(location.search); q = u.get("lang"); if (u.get("simple") === "1") sv = "on"; } catch (e) {}
-      try { s = localStorage.getItem("siteLang"); c = localStorage.getItem("hubLangChosen"); m = localStorage.getItem("siteMotion"); if (!sv) sv = localStorage.getItem("hubSimple"); } catch (e) {}
-      var l = L.indexOf(q) > -1 ? q : (c === "1" && L.indexOf(s) > -1 ? s : "he");
-      h.lang = l; h.dir = (l === "he" || l === "ar") ? "rtl" : "ltr";
-      h.dataset.motion = m || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on");
-      h.dataset.simple = sv === "on" ? "on" : "off";
-    })();
+    try { const m = localStorage.getItem("siteMotion"); document.documentElement.dataset.motion = m || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on"); } catch (e) { document.documentElement.dataset.motion = "on"; }
   </script>
-  <title>LumOU, סטודיו לאתרים</title>
+  <title>LumOU · מרכז</title>
   <link rel="icon" href="img/icon.png" />
-  <link rel="preload" href="fonts/Heebo-800-hebrew.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="fonts/fonts.css?v=30" />
-  <link rel="stylesheet" href="fonts/fonts-extra.css?v=30" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="hub.css?v=30" />
 </head>
-<body data-view="public">
-  <a class="skip" href="#main" data-t="skip">דילוג לתוכן</a>
+<body data-view="loading">
+  <a class="skip" href="#main">דילוג לתוכן</a>
 
-  <header class="top" id="top">
-    <a class="brand" href="#ch0" data-ta="aria-label:home" lang="en" dir="ltr">LumOU</a>
+  <div class="sky" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <canvas id="stars"></canvas>
+    <div class="grain"></div>
+  </div>
+  <div class="glow" id="glow" aria-hidden="true"></div>
 
-    <p class="counter" id="counter" dir="ltr" aria-hidden="true"><b id="cNow">00</b> / <span id="cAll">05</span></p>
-    <button class="counter-btn" id="chapBtn" type="button" aria-expanded="false" aria-controls="chapNav">
-      <span class="sr" data-t="openChapters">פתיחת רשימת הפרקים</span>
-      <span dir="ltr" aria-hidden="true"><b id="cNowM">00</b> / <span id="cAllM">05</span></span>
-    </button>
+  <!-- LOADING -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <span class="ring" aria-hidden="true"></span><span class="sr">טוען…</span>
+  </div>
 
-    <nav class="chap-nav" id="chapNav" data-ta="aria-label:chapters">
-      <ol id="chapList">
-        <li><a href="#ch0"><span class="n" aria-hidden="true">00</span><span data-t="ch0">LumOU</span></a></li>
-        <li><a href="#ch1"><span class="n" aria-hidden="true">01</span><span data-t="ch1">זה לא רק אתר</span></a></li>
-        <li><a href="#ch2"><span class="n" aria-hidden="true">02</span><span data-t="ch2">בכל תחום</span></a></li>
-        <li><a href="#ch3"><span class="n" aria-hidden="true">03</span><span data-t="ch3">העבודות</span></a></li>
-        <li><a href="#ch4"><span class="n" aria-hidden="true">04</span><span data-t="ch4">איך בונים</span></a></li>
-        <li><a href="#ch5"><span class="n" aria-hidden="true">05</span><span data-t="ch5">מה הלאה</span></a></li>
-      </ol>
-    </nav>
-
-    <div class="tools">
-      <label class="sr" for="langSel" data-t="langLabel">שפה</label>
-      <select id="langSel" class="lang">
-        <option value="he" lang="he">עב</option>
-        <option value="en" lang="en">EN</option>
-        <option value="ru" lang="ru">RU</option>
-        <option value="ar" lang="ar">عر</option>
-      </select>
-      <button class="icon-btn" id="motionBtn" type="button" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
-        <span class="sr" id="motionLbl">עצירת אנימציות</span>
+  <!-- GATE -->
+  <main class="gate" id="gate" hidden>
+    <div class="gate-card">
+      <img class="logo-big" src="img/logo.png" alt="LumOU" width="360" height="255" />
+      <p class="eyebrow" lang="en" aria-hidden="true">PRIVATE · STUDIO HUB</p>
+      <h1 class="gate-title">המרכז של <span class="grad">LumOU</span></h1>
+      <p class="gate-sub">כל האתרים שלנו במקום אחד. הכניסה לאוריה ולאורי בלבד, עם חשבון Gmail.</p>
+      <button class="btn-google" id="googleBtn" type="button">
+        <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        <span>כניסה עם Google</span>
       </button>
-      <button class="btn-in" id="googleBtn" type="button">
-        <svg viewBox="0 0 48 48" width="16" height="16" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-        <span data-t="signIn">כניסה</span>
-      </button>
-      <div class="me" id="me" hidden>
-        <img class="avatar" id="avatar" alt="" width="30" height="30" hidden />
-        <span class="sr" id="meMail" dir="ltr"></span>
-        <button class="btn-line sm" id="logoutBtn" type="button" data-t="signOut">יציאה</button>
-      </div>
+      <p class="msg" id="loginMsg" role="alert"></p>
+      <p class="lock"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg> הרשימה נשמרת במסד הנתונים ונפתחת רק לחשבון מורשה</p>
     </div>
+  </main>
 
-    <nav class="tabs" id="memberTabs" data-ta="aria-label:memberNav" hidden>
-      <button class="tab" type="button" id="tabSites" data-tab="sites" aria-controls="viewSites" data-t="tabWork">עבודות</button>
-      <button class="tab" type="button" id="tabTasks" data-tab="tasks" aria-controls="viewTasks"><span data-t="tabTasks">משימות</span> <span class="tab-count" id="tasksCount"></span></button>
-      <button class="tab" type="button" id="tabCalls" data-tab="calls" aria-controls="viewCalls"><span data-t="tabCalls">שיחות</span> <span class="tab-count" id="callsCount"></span></button>
-    </nav>
-  </header>
+  <!-- APP -->
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <a class="brand" href="./" aria-label="LumOU, מרכז">
+        <img src="img/logo.png" alt="" width="68" height="48" />
+      </a>
+      <nav class="tools-top" aria-label="קיצורי דרך">
+        <a href="https://github.com/LumOriUriya" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr" target="_blank" rel="noopener">Supabase</a>
+      </nav>
+      <div class="me">
+        <button class="icon-btn" id="motionBtn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+          <span class="sr" id="motionLbl">עצירת אנימציות</span>
+        </button>
+        <img class="avatar" id="avatar" alt="" width="36" height="36" hidden />
+        <span class="me-mail" id="meMail" dir="ltr"></span>
+        <button class="btn-ghost" id="logoutBtn" type="button">יציאה</button>
+      </div>
+    </header>
 
-  <p class="login-msg" id="loginMsg" role="alert"></p>
-  <p class="save-banner" id="saveBanner" role="alert" hidden></p>
-  <div class="undo-bar" id="undoBar" role="status" hidden></div>
-
-  <main id="main" tabindex="-1">
-    <div class="film" id="viewSites">
-      <!-- the laser thread: one 2D SVG path through every chapter, drawn by scroll -->
+    <main id="main" tabindex="-1">
+      <!-- the red laser line: one 2D SVG path that keeps drawing as you scroll, behind the content -->
       <svg class="thread" id="thread" aria-hidden="true" focusable="false">
-        <defs>
-          <filter id="glowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
-        </defs>
+        <defs><filter id="glowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" /></filter></defs>
         <path class="th-glow" id="thGlow" pathLength="1" d="" />
         <path class="th-core" id="thCore" pathLength="1" d="" />
-        <circle class="th-head" id="thHead" r="4" cx="-20" cy="-20" />
+        <circle class="th-head" id="thHead" r="3.5" cx="-20" cy="-20" />
       </svg>
 
-      <!-- 00 hero -->
-      <section class="ch hero" id="ch0" data-ch="0" aria-labelledby="heroTitle">
-        <div class="laser-x" aria-hidden="true"><i class="lx-v"></i><i class="lx-h"></i></div>
-        <figure class="hero-frame frame" id="heroFrame">
-          <span class="dot" aria-hidden="true"></span>
-          <video id="heroVid" muted playsinline loop preload="metadata" aria-hidden="true" tabindex="-1"></video>
-          <img id="heroImg" alt="" decoding="async" />
-          <figcaption class="sr" data-t="heroFrame">קטע מאחד האתרים שבנינו</figcaption>
-        </figure>
-        <div class="hero-copy">
-          <p class="kicker"><span class="kn" dir="ltr">00</span> <span data-t="heroKicker">סטודיו לאתרים</span></p>
-          <p class="hero-line" data-t="heroLine">אתרים שנראים כמו סרט. עיצוב, תנועה וקוד, על ידי שני אנשים.</p>
-        </div>
-        <h1 class="wordmark" id="heroTitle" lang="en" dir="ltr">LumOU</h1>
-        <p class="scroll-hint" aria-hidden="true"><span data-t="scroll">גללו</span></p>
-      </section>
+      <p class="save-banner" id="saveBanner" role="alert" hidden></p>
+      <div class="undo-bar" id="undoBar" role="status" hidden></div>
+      <nav class="tabs" aria-label="תצוגה">
+        <button class="tab" type="button" id="tabSites" data-tab="sites" aria-controls="viewSites"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>האתרים</button>
+        <button class="tab" type="button" id="tabTasks" data-tab="tasks" aria-controls="viewTasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>משימות <span class="tab-count" id="tasksCount"></span></button>
+        <button class="tab" type="button" id="tabCalls" data-tab="calls" aria-controls="viewCalls"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>סיכומי שיחות <span class="tab-count" id="callsCount"></span></button>
+      </nav>
 
-      <!-- 01 statement -->
-      <section class="ch statement" id="ch1" data-ch="1" aria-labelledby="stTitle">
-        <p class="kicker"><span class="kn" dir="ltr">01</span> <span data-t="chapterWord">פרק</span></p>
-        <h2 class="ai-line" id="stTitle"><span class="type" id="aiType" data-t="aiLine">נבנה עם AI</span><sup class="star">*</sup></h2>
-        <p class="ai-note"><span aria-hidden="true">*</span><span data-t="aiNote">ועם עין של מעצב</span></p>
-        <p class="st-lead" data-t="stLead">כל דמו יוצא עם הסטנדרט המלא, בלי שצריך לבקש.</p>
-        <ul class="claims">
-          <li><h3 data-t="c1t">4 שפות</h3><p data-t="c1d"></p></li>
-          <li><h3 data-t="c2t">ניהול</h3><p data-t="c2d"></p></li>
-          <li><h3 data-t="c3t">נגיש</h3><p data-t="c3d"></p></li>
-        </ul>
-      </section>
-
-      <!-- 02 sectors -->
-      <section class="ch sectors" id="ch2" data-ch="2" aria-labelledby="secTitle">
-        <p class="kicker"><span class="kn" dir="ltr">02</span> <span data-t="chapterWord">פרק</span></p>
-        <h2 class="giant clip-text" id="secTitle"><span data-t="secWord">בכל תחום</span></h2>
-        <p class="sec-lead" id="secLead"></p>
-        <ul class="sec-index" id="secIndex"></ul>
-      </section>
-
-      <!-- 03 the work -->
-      <section class="ch work" id="ch3" data-ch="3" aria-labelledby="workTitle">
-        <div class="work-head">
-          <p class="kicker"><span class="kn" dir="ltr">03</span> <span data-t="chapterWord">פרק</span></p>
-          <h2 id="workTitle" data-t="workTitle">העבודות</h2>
-          <p class="work-lead" data-t="workLead"></p>
-          <p class="private-note" id="privateNote" data-t="privateNote"></p>
-        </div>
-
-        <!-- film mode (desktop, motion on): the demos fly out of the tunnel into the dashed frame -->
-        <div class="tunnel-track" id="tunnelTrack">
-          <div class="tunnel-stage" id="tunnelStage">
-            <div class="rings" id="rings" aria-hidden="true"></div>
-            <div class="filter" role="group" data-ta="aria-label:filterLabel"><ul id="filterSide"></ul></div>
-            <div class="panels" id="panels" aria-hidden="true"></div>
-            <div class="tframe frame" id="tframe">
-              <span class="dot" aria-hidden="true"></span>
-              <span class="ftag" id="ftag" hidden></span>
-              <video class="fvid" id="fvid" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
-              <button class="frame-hit" id="frameHit" type="button"></button>
-            </div>
-            <div class="tinfo">
-              <p class="tcount" id="tcount" dir="ltr"></p>
-              <p class="tsector" id="tsector"></p>
-              <h3 class="ttitle" id="ttitle"></h3>
-              <div class="tacts" id="tacts"></div>
-            </div>
-            <div class="tnav">
-              <button class="btn-line sm" id="tPrev" type="button" data-t="prev">הקודם</button>
-              <button class="btn-line sm" id="tNext" type="button" data-t="next">הבא</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- stack mode (phones, simple version, motion off): one demo per screen -->
-        <div class="stack-wrap" id="stackWrap">
-          <div class="strip" role="group" data-ta="aria-label:filterLabel"><ul id="filterStrip"></ul></div>
-          <ul class="stack" id="stack"></ul>
+      <section class="sites" id="viewSites" aria-labelledby="sitesTitle">
+        <div class="sites-head">
+          <h1 id="sitesTitle">האתרים שלנו</h1>
+          <div class="chips" id="chips" role="group" aria-label="סינון לפי תחום"></div>
         </div>
         <p class="msg big" id="dataMsg" role="alert" hidden></p>
+        <ul class="grid" id="grid"></ul>
       </section>
 
-      <!-- 04 how we build -->
-      <section class="ch build" id="ch4" data-ch="4" aria-labelledby="buildTitle">
-        <p class="kicker"><span class="kn" dir="ltr">04</span> <span data-t="chapterWord">פרק</span></p>
-        <h2 id="buildTitle" data-t="buildTitle">איך בונים</h2>
-        <div class="build-grid">
-          <svg class="blueprint" id="blueprint" viewBox="0 0 640 420" role="img" data-ta="aria-label:blueprintAlt">
-            <g fill="none" stroke-linecap="round">
-              <path pathLength="1" d="M20 20h600v380H20z" />
-              <path pathLength="1" d="M20 56h600" />
-              <path pathLength="1" d="M40 38h40M560 38h40M500 38h40" />
-              <path pathLength="1" d="M60 90h300M60 116h220" />
-              <path pathLength="1" d="M60 150h96v34H60z" />
-              <path pathLength="1" d="M400 84h190v130H400z" />
-              <path pathLength="1" d="M400 84l190 130M590 84L400 214" />
-              <path pathLength="1" d="M60 250h160v110H60zM240 250h160v110H240zM420 250h160v110H420z" />
-              <path pathLength="1" d="M60 236h520" />
-              <path pathLength="1" d="M495 149m-40 0a40 40 0 1 0 80 0a40 40 0 1 0-80 0" />
-            </g>
-            <g class="dims" fill="none">
-              <path pathLength="1" d="M20 410h600M20 404v12M620 404v12" />
-              <path pathLength="1" d="M630 20v380M624 20h12M624 400h12" />
-            </g>
-          </svg>
-          <ol class="steps" id="steps">
-            <li><span class="sn" dir="ltr" aria-hidden="true">1</span><h3 data-t="b1t">מחקר</h3><p data-t="b1d"></p></li>
-            <li><span class="sn" dir="ltr" aria-hidden="true">2</span><h3 data-t="b2t">עיצוב</h3><p data-t="b2d"></p></li>
-            <li><span class="sn" dir="ltr" aria-hidden="true">3</span><h3 data-t="b3t">בנייה</h3><p data-t="b3d"></p></li>
-            <li><span class="sn" dir="ltr" aria-hidden="true">4</span><h3 data-t="b4t">בדיקה</h3><p data-t="b4d"></p></li>
-          </ol>
-        </div>
-        <p class="tone" data-t="buildTone"></p>
-      </section>
-
-      <!-- 05 what's next -->
-      <section class="ch next" id="ch5" data-ch="5" aria-labelledby="nextTitle">
-        <p class="kicker"><span class="kn" dir="ltr">05</span> <span data-t="chapterWord">פרק</span></p>
-        <h2 class="next-title" id="nextTitle" data-t="nextTitle">תביאו רעיון. ניקח אותו עד ההשקה.</h2>
-        <p class="stats-line" id="stats" hidden></p>
-        <p class="thread-end" id="threadEnd" aria-hidden="true"><i></i></p>
-        <button class="btn-line" id="teamBtn" type="button" data-t="teamIn">כניסה לצוות</button>
-
-        <section class="toolbox" id="toolbox" aria-labelledby="toolsTitle" hidden>
-          <h3 id="toolsTitle" data-t="toolbox">ארגז כלים</h3>
-          <ul class="tools-list">
-            <li><a href="https://github.com/orgs/LumOriUriya/repositories" target="_blank" rel="noopener" lang="en" dir="ltr">GitHub</a></li>
-            <li><a href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr/editor" target="_blank" rel="noopener" lang="en" dir="ltr">LumOU DB</a></li>
-            <li><a href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr/sql/new" target="_blank" rel="noopener" lang="en" dir="ltr">SQL Editor</a></li>
-            <li><a href="https://mail.google.com/mail/u/?authuser=lumoriuriya@gmail.com" target="_blank" rel="noopener" lang="en" dir="ltr">Gmail</a></li>
-          </ul>
-        </section>
-      </section>
-    </div>
-
-    <!-- members only: tasks and calls (internal tools, Hebrew data) -->
-    <section class="tasks panel" id="viewTasks" aria-labelledby="tasksTitle" lang="he" dir="rtl" hidden>
-      <h1 id="tasksTitle">משימות</h1>
-      <p class="tasks-sub">מה שמסמנים ורושמים כאן נשמר במסד הנתונים, ושנינו רואים אותו.</p>
-      <div class="tasks-bar">
+      <section class="tasks" id="viewTasks" aria-labelledby="tasksTitle" hidden>
+        <h1 id="tasksTitle">משימות</h1>
+        <p class="tasks-sub">מה שמסמנים ורושמים כאן נשמר במסד הנתונים, ושנינו רואים אותו.</p>
+        <div class="tasks-bar">
         <button class="btn new-task" type="button" id="newTaskBtn">+ משימה חדשה</button>
         <div class="chips status-filter" id="statusFilter" role="group" aria-label="סטטוס משימה" hidden>
           <button class="chip" type="button" data-status="open" aria-pressed="true">לביצוע</button>
           <button class="chip" type="button" data-status="later" aria-pressed="false">עתידי</button>
           <button class="chip" type="button" data-status="done" aria-pressed="false">בוצע</button>
         </div>
-      </div>
-      <p class="all-done" id="allDoneMsg" hidden></p>
-      <p class="msg big" id="tasksMsg" role="alert" hidden></p>
-      <div id="taskDays"></div>
-      <p class="sr" id="saveLive" aria-live="polite"></p>
-    </section>
-
-    <section class="tasks calls panel" id="viewCalls" aria-labelledby="callsTitle" lang="he" dir="rtl" hidden>
-      <h1 id="callsTitle">סיכומי שיחות</h1>
-      <p class="tasks-sub">שיחות עם חברות בניית אתרים (מחקר מתחרים). ההערות נשמרות במסד הנתונים, ושנינו רואים אותן.</p>
-      <p class="msg big" id="callsMsg" role="alert" hidden></p>
-      <div id="callList"></div>
-    </section>
-  </main>
-
-  <footer class="foot">
-    <p id="footText"></p>
-    <button class="simple-link" id="simpleBtn" type="button"><span id="simpleLbl" data-t="simple">לגרסה הפשוטה</span> <span aria-hidden="true">↗</span></button>
-  </footer>
-
-  <!-- full-screen demo (the frame grows into it) -->
-  <dialog class="demo-dlg" id="demoDlg" aria-labelledby="dTitle">
-    <div class="d-inner" id="dInner">
-      <div class="d-head">
-        <p class="d-sector" id="dSector"></p>
-        <h2 class="d-title" id="dTitle"></h2>
-        <button class="icon-btn d-close" id="dClose" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr" data-t="close">סגירה</span></button>
-      </div>
-      <div class="d-body">
-        <figure class="d-shot frame"><span class="dot" aria-hidden="true"></span><img id="dImg" alt="" decoding="async" /><figcaption class="d-cap" data-t="desktopView">מחשב</figcaption></figure>
-        <div class="d-side">
-          <figure class="d-phone" id="dPhone"><video id="dVid" muted playsinline loop preload="none" tabindex="-1"></video><img id="dImgM" alt="" decoding="async" /><figcaption class="d-cap" data-t="mobileView">נייד</figcaption></figure>
-          <p class="d-sub" id="dSub"></p>
-          <div class="d-acts" id="dActs"></div>
         </div>
-      </div>
-    </div>
-  </dialog>
+        <p class="all-done" id="allDoneMsg" hidden></p>
+        <p class="msg big" id="tasksMsg" role="alert" hidden></p>
+        <div id="taskDays"></div>
+        <p class="sr" id="saveLive" aria-live="polite"></p>
+      </section>
+
+      <section class="tasks calls" id="viewCalls" aria-labelledby="callsTitle" hidden>
+        <h1 id="callsTitle">סיכומי שיחות</h1>
+        <p class="tasks-sub">שיחות עם חברות בניית אתרים (מחקר מתחרים). ההערות נשמרות במסד הנתונים, ושנינו רואים אותן.</p>
+        <p class="msg big" id="callsMsg" role="alert" hidden></p>
+        <div id="callList"></div>
+      </section>
+
+      <section class="toolbox" aria-labelledby="toolsTitle">
+        <h2 id="toolsTitle">ארגז כלים</h2>
+        <ul class="tools">
+          <li><a class="tool" href="https://github.com/orgs/LumOriUriya/repositories" target="_blank" rel="noopener"><b>GitHub</b><span>הריפוזיטוריז של LumOriUriya</span></a></li>
+          <li><a class="tool" href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr/editor" target="_blank" rel="noopener"><b>LumOU DB</b><span>טבלאות, סכמות, אחסון</span></a></li>
+          <li><a class="tool" href="https://supabase.com/dashboard/project/hjlxuihsfsmnypzvrpwr/sql/new" target="_blank" rel="noopener"><b>SQL Editor</b><span>להריץ סקריפטים</span></a></li>
+          <li><a class="tool" href="https://mail.google.com/mail/u/?authuser=lumoriuriya@gmail.com" target="_blank" rel="noopener"><b>Gmail</b><span>LumOriUriya@gmail.com</span></a></li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p><span lang="en" dir="ltr">LumOU</span> · אוריה ואורי · <span id="year"></span></p>
+    </footer>
+  </div>
 
   <!-- NEW TASK DIALOG -->
-  <dialog class="note-dlg" id="taskDlg" aria-labelledby="ntHead" lang="he" dir="rtl">
+  <dialog class="note-dlg" id="taskDlg" aria-labelledby="ntHead">
     <form id="taskForm" method="dialog">
       <h2 id="ntHead">משימה חדשה</h2>
       <div class="add-fields">
@@ -293,13 +148,13 @@
       <p class="msg" id="ntMsg" role="alert"></p>
       <div class="note-actions">
         <button class="btn" type="submit">הוספה</button>
-        <button class="btn-line" type="button" id="ntCancel">ביטול</button>
+        <button class="btn-ghost" type="button" id="ntCancel">ביטול</button>
       </div>
     </form>
   </dialog>
 
   <!-- ADD SUBTASK DIALOG -->
-  <dialog class="note-dlg" id="addDlg" aria-labelledby="addTitle" lang="he" dir="rtl">
+  <dialog class="note-dlg" id="addDlg" aria-labelledby="addTitle">
     <form id="addForm" method="dialog">
       <h2 id="addTitle">הוספת תת-משימה</h2>
       <div class="add-fields">
@@ -315,28 +170,25 @@
       <p class="msg" id="addMsg" role="alert"></p>
       <div class="note-actions">
         <button class="btn" type="submit" id="addSubmit">הוספה</button>
-        <button class="btn-line" type="button" id="addCancel">ביטול</button>
+        <button class="btn-ghost" type="button" id="addCancel">ביטול</button>
       </div>
     </form>
   </dialog>
 
   <!-- NOTE DIALOG -->
-  <dialog class="note-dlg" id="noteDlg" aria-labelledby="noteTitle" lang="he" dir="rtl">
+  <dialog class="note-dlg" id="noteDlg" aria-labelledby="noteTitle">
     <form id="noteForm" method="dialog">
       <h2 id="noteTitle">הערה</h2>
       <label class="sr" for="noteText">טקסט ההערה</label>
       <textarea id="noteText" rows="7" maxlength="4000" placeholder="כתבו כאן…"></textarea>
       <div class="note-actions">
         <button class="btn" type="submit">שמירה</button>
-        <button class="btn-line" type="button" id="noteCancel">ביטול</button>
+        <button class="btn-ghost" type="button" id="noteCancel">ביטול</button>
       </div>
     </form>
   </dialog>
 
-  <div class="edge-glow" id="edgeGlow" aria-hidden="true"></div>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-  <script src="i18n.js?v=30"></script>
   <script src="hub.js?v=30"></script>
 </body>
 </html>
