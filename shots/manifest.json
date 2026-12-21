@@ -11,9 +11,9 @@
   "clip": "95b3e593d5",
   "clipM": "480114ed44",
   "clipP": "24d5ff3b6f",
-  "m": "b0534b97fb",
+  "m": "484731b9e2",
   "s": 1,
-  "v": "9395386114"
+  "v": "72aaf00312"
  },
  "CordaPOC": {
   "clip": "aa9a2eadb2",
@@ -39,9 +39,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "c80f7ab697",
-  "m": "fef1fe3a41",
+  "m": "614c62601c",
   "s": 1,
-  "v": "2e1bdcbcdc"
+  "v": "be9bf7de7d"
  },
  "IronRowPOC": {
   "clip": "13848dba00",
@@ -51,7 +51,7 @@
   "clipP": "45613f808d",
   "m": "a2fb815993",
   "s": 1,
-  "v": "7dab8546a8"
+  "v": "53dc2dadb3"
  },
  "JewelsPOC": {
   "clip": "04302e2639",
@@ -59,9 +59,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "b72e6885fb",
-  "m": "4e4d799dfb",
+  "m": "9d3c45ec9e",
   "s": 1,
-  "v": "c428322a42"
+  "v": "ad845b2cc3"
  },
  "JewelsPrestigiousPOC": {
   "clip": "034ae69448",
@@ -69,9 +69,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "a189be72bc",
-  "m": "0dab0754f8",
+  "m": "47b3b63d2d",
   "s": 1,
-  "v": "5f124882bb"
+  "v": "31244688a4"
  },
  "KasanePOC": {
   "clip": "bd3de6f604",
@@ -79,9 +79,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "c0101fe19f",
-  "m": "e23b37b74c",
+  "m": "24e222af1d",
   "s": 1,
-  "v": "5041dc8423"
+  "v": "1ee7cb2918"
  },
  "KiviPOC": {
   "clip": "2f72d33134",
@@ -149,17 +149,17 @@
   "clip": "7c7c53d167",
   "clipM": "2cb0fcb09f",
   "clipP": "10be55afc0",
-  "m": "6d1db48174",
+  "m": "baf2ef3d1b",
   "s": 1,
-  "v": "821924c5b8"
+  "v": "b3164fce74"
  },
  "PatisseriePOC": {
   "clip": "2f86a9993b",
   "clipM": "cc2ad45a9a",
   "clipP": "8c8edbeb3d",
-  "m": "c600d1d265",
+  "m": "73defb8b9d",
   "s": 1,
-  "v": "3084b374e7"
+  "v": "47a85914e0"
  },
  "RubraPOC": {
   "clip": "534a80feea",
@@ -177,23 +177,23 @@
   "clipP": "2e554384e7",
   "m": "9643f174d4",
   "s": 1,
-  "v": "707b6cd40a"
+  "v": "c42d6047d3"
  },
  "SolennePOC": {
   "clip": "26155e071f",
   "clipM": "80abda1c44",
   "clipP": "b3d51b701e",
-  "m": "8b736382c3",
+  "m": "3dd5c66f16",
   "s": 1,
-  "v": "6850461d88"
+  "v": "8e27fdc3ef"
  },
  "TabunHatzoani": {
   "clip": "6fb83a12c6",
   "clipM": "5488ed6d90",
   "clipP": "af032127c2",
-  "m": "bd0ffe8767",
+  "m": "92e7b81841",
   "s": 1,
-  "v": "baecc2bba6"
+  "v": "6cf5ba0d52"
  },
  "VerdaPOC": {
   "clip": "0e2d463a48",
@@ -201,7 +201,7 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "80797ec175",
-  "m": "8e0fab4ea9",
+  "m": "1160164419",
   "s": 1,
   "v": "4d6a9cf663"
  }
