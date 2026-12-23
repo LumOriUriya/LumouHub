@@ -3,17 +3,17 @@
   "clip": "5193dcc6d3",
   "clipM": "690f1572a2",
   "clipP": "975bf712dc",
-  "m": "58dab90efd",
+  "m": "f56d192eb5",
   "s": 1,
-  "v": "4f4cd8fc72"
+  "v": "18bc369401"
  },
  "BakeryTeIyzhak": {
   "clip": "95b3e593d5",
   "clipM": "480114ed44",
   "clipP": "24d5ff3b6f",
-  "m": "c9dd75b6f2",
+  "m": "5081913155",
   "s": 1,
-  "v": "ad5c821cda"
+  "v": "d49277f1a8"
  },
  "CordaPOC": {
   "clip": "aa9a2eadb2",
@@ -21,17 +21,17 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "bdc9d775e2",
-  "m": "8f33e4cf08",
+  "m": "7c57ad813b",
   "s": 1,
-  "v": "47aa9845f8"
+  "v": "0ce2dfedd5"
  },
  "ElaraPOC": {
   "clip": "81aca0639a",
   "clipM": "3ba1fb09c1",
   "clipP": "fbb8d4e475",
-  "m": "dd96f859a7",
+  "m": "f3bc3bcf0e",
   "s": 1,
-  "v": "64c79fce21"
+  "v": "4eb50e9462"
  },
  "FornacePOC": {
   "clip": "e00627dd60",
@@ -39,9 +39,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "c80f7ab697",
-  "m": "4ac72c88d6",
+  "m": "3540893ef2",
   "s": 1,
-  "v": "a8dacc9672"
+  "v": "25b38eaabb"
  },
  "IronRowPOC": {
   "clip": "13848dba00",
@@ -49,9 +49,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "45613f808d",
-  "m": "a2fb815993",
+  "m": "3186d730b7",
   "s": 1,
-  "v": "efeb0068d9"
+  "v": "f4aa73e53a"
  },
  "JewelsPOC": {
   "clip": "04302e2639",
@@ -69,9 +69,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "a189be72bc",
-  "m": "80626fc724",
+  "m": "3c1e2c1312",
   "s": 1,
-  "v": "b99015a3d2"
+  "v": "6d86c8d4ed"
  },
  "KasanePOC": {
   "clip": "bd3de6f604",
@@ -79,9 +79,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "c0101fe19f",
-  "m": "24e222af1d",
+  "m": "709342d424",
   "s": 1,
-  "v": "9816834d7b"
+  "v": "313d9c325e"
  },
  "KiviPOC": {
   "clip": "2f72d33134",
@@ -89,9 +89,9 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "33aeb40e56",
-  "m": "9b40af2d4e",
+  "m": "64d0807445",
   "s": 1,
-  "v": "6f738c75b2"
+  "v": "f5d3e805a7"
  },
  "KolboHomePOC": {
   "clip": "678e73c650",
@@ -107,17 +107,17 @@
   "clip": "3bd46fbb97",
   "clipM": "ce21f66e73",
   "clipP": "6646dbb3ff",
-  "m": "f52c5a6cc1",
+  "m": "6bfa4e9607",
   "s": 1,
-  "v": "a784e2b6ba"
+  "v": "f69548fcd8"
  },
  "NocturnePOC": {
   "clip": "db7d83c3b9",
   "clipM": "517b5a1c11",
   "clipP": "6c6057ecf0",
-  "m": "139fd20e9e",
+  "m": "9b55905798",
   "s": 1,
-  "v": "b768ea6738"
+  "v": "c711eb6b77"
  },
  "NoiraPOC": {
   "clip": "49d2651a01",
@@ -125,41 +125,41 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "6e460d1640",
-  "m": "e35ffe8adf",
+  "m": "cc0a1b134e",
   "s": 1,
-  "v": "d8122b96a1"
+  "v": "1a240db6a9"
  },
  "NovePOC": {
   "clip": "1accbb5f54",
   "clipM": "1f8ab900b3",
   "clipP": "8d44386525",
-  "m": "8e186ffc2f",
+  "m": "b0aeb043b1",
   "s": 1,
-  "v": "a41fee6679"
+  "v": "44897cf675"
  },
  "OrvanePOC": {
   "clip": "06efc3064c",
   "clipM": "96d6cf1184",
   "clipP": "5aa14707bb",
-  "m": "c03edd2e3e",
+  "m": "f0b9876e83",
   "s": 1,
-  "v": "b934463578"
+  "v": "f68a2d0f95"
  },
  "OttaviaPOC": {
   "clip": "7c7c53d167",
   "clipM": "2cb0fcb09f",
   "clipP": "10be55afc0",
-  "m": "910dcf561c",
+  "m": "5b62c8514b",
   "s": 1,
-  "v": "e650cdd4a6"
+  "v": "30152591cd"
  },
  "PatisseriePOC": {
   "clip": "2f86a9993b",
   "clipM": "cc2ad45a9a",
   "clipP": "8c8edbeb3d",
-  "m": "33fd484b39",
+  "m": "5bc7ee9bdf",
   "s": 1,
-  "v": "0fdf7903e7"
+  "v": "10b3da7fbd"
  },
  "RubraPOC": {
   "clip": "534a80feea",
@@ -167,33 +167,33 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "114f3abc27",
-  "m": "0abb2044d7",
+  "m": "3fb432c07f",
   "s": 1,
-  "v": "dfde2ab364"
+  "v": "c4ecda8325"
  },
  "SimioniYad2": {
   "clip": "1e16beca1b",
   "clipM": "a2d3486ace",
   "clipP": "2e554384e7",
-  "m": "9643f174d4",
+  "m": "6fe8560726",
   "s": 1,
-  "v": "e06c7d241d"
+  "v": "b2087ee1ec"
  },
  "SolennePOC": {
   "clip": "26155e071f",
   "clipM": "80abda1c44",
   "clipP": "b3d51b701e",
-  "m": "c19aa55b5b",
+  "m": "f6ca308c35",
   "s": 1,
-  "v": "ace006572c"
+  "v": "15b741c20d"
  },
  "TabunHatzoani": {
   "clip": "6fb83a12c6",
   "clipM": "5488ed6d90",
   "clipP": "af032127c2",
-  "m": "92e7b81841",
+  "m": "ac4feaa87a",
   "s": 1,
-  "v": "6cbf671e40"
+  "v": "94ed91d801"
  },
  "VerdaPOC": {
   "clip": "0e2d463a48",
@@ -201,7 +201,7 @@
   "clipMMp4": 1,
   "clipMp4": 1,
   "clipP": "80797ec175",
-  "m": "0da2f34eaa",
+  "m": "1160164419",
   "s": 1,
   "v": "4d6a9cf663"
  }
