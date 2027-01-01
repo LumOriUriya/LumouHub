@@ -33,14 +33,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "list=$(gh api 'orgs/${{ github.repository_owner }}/repos?per_page=100' --paginate \
-            -q '.[] | select(.has_pages and (.private|not) and (.name | endswith(".github.io") | not) and .name != "JewelsSimplePOC" and (.archived|not)) | .name' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            -q '.[] | select(.has_pages and (.private|not) and (.name | endswith(".github.io") | not) and .name != "JewelsSimplePOC" and .name != "OutInZion" and (.archived|not)) | .name' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
       - name: Screenshots (desktop 3840 + mobile 3840) and silent 7 s clips
         env:
           CLIPS: ${{ github.event.inputs.clips == 'all' && 'all' || '' }}
-        run: python tools/shots.py shots ${{ steps.repos.outputs.list }}
+        run: python tools/shots.py POC/shots ${{ steps.repos.outputs.list }}
       - name: Commit if changed
         run: |
           git config user.name "lumou-shots"
           git config user.email "lumou-shots@users.noreply.github.com"
-          git add shots
+          git add POC/shots
           git diff --cached --quiet || (git commit -m "Hub: refresh site screenshots" && git push)

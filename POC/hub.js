@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 37;
+const BUILD = 38;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -143,7 +143,7 @@ function renderChips() {
 // Every public site in the org shows here even before anyone adds its row to the DB: the nightly
 // screenshot job lists them in shots/manifest.json. A DB row (title, group, admin link) replaces the auto card.
 // Redirect hubs and sites Uriya asked to keep off the hub (JewelsSimplePOC, 2026-12-17).
-const NOT_SITES = new Set(["JewelsPOC", "JewelsSimplePOC"]);
+const NOT_SITES = new Set(["JewelsPOC", "JewelsSimplePOC", "OutInZion"]);
 const repoOf = (u) => (String(u || "").match(/^https:\/\/(?:lumoriuriya\.github\.io|lumgate\.com)\/([A-Za-z0-9._-]+)\//) || [])[1];
 function addAutoSites() {
   // Rows saved before 2027-01-01 still hold the old host; every site now lives on lumgate.com.
