@@ -13,9 +13,9 @@
     try { const m = localStorage.getItem("siteMotion"); document.documentElement.dataset.motion = m || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on"); } catch (e) { document.documentElement.dataset.motion = "on"; }
   </script>
   <title>Lumgate · מרכז</title>
-  <link rel="icon" href="img/icon.png?v=38" />
+  <link rel="icon" href="img/icon.png?v=39" />
   <link rel="stylesheet" href="fonts/fonts.css" />
-  <link rel="stylesheet" href="hub.css?v=38" />
+  <link rel="stylesheet" href="hub.css?v=39" />
 </head>
 <body data-view="loading">
   <a class="skip" href="#main">דילוג לתוכן</a>
@@ -35,7 +35,7 @@
   <!-- GATE -->
   <main class="gate" id="gate" hidden>
     <div class="gate-card">
-      <img class="logo-big" src="img/logo.png?v=38" alt="Lumgate" width="360" height="255" />
+      <img class="logo-big" src="img/logo.png?v=39" alt="Lumgate" width="360" height="255" />
       <p class="eyebrow" lang="en" aria-hidden="true">PRIVATE · STUDIO HUB</p>
       <h1 class="sr">המרכז של Lumgate</h1>
       <button class="btn-google" id="googleBtn" type="button">
@@ -51,7 +51,7 @@
   <div class="app" id="app" hidden>
     <header class="top">
       <a class="brand" href="/" aria-label="Lumgate, מרכז">
-        <img src="img/logo.png?v=38" alt="" width="68" height="48" />
+        <img src="img/logo.png?v=39" alt="" width="68" height="48" />
       </a>
       <nav class="tools-top" aria-label="קיצורי דרך">
         <a href="https://github.com/LumOriUriya" target="_blank" rel="noopener">GitHub</a>
@@ -83,6 +83,7 @@
         <button class="tab" type="button" id="tabSites" data-tab="sites" aria-controls="viewSites"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>האתרים</button>
         <button class="tab" type="button" id="tabTasks" data-tab="tasks" aria-controls="viewTasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>משימות <span class="tab-count" id="tasksCount"></span></button>
         <button class="tab" type="button" id="tabCalls" data-tab="calls" aria-controls="viewCalls"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>סיכומי שיחות <span class="tab-count" id="callsCount"></span></button>
+        <button class="tab" type="button" id="tabUsers" data-tab="users" aria-controls="viewUsers" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-7 1.7-7 4.5V20h14v-1.5C16 15.700 12.300 14 9 14Zm8-2a3 3 0 1 0-1-5.800 6 6 0 0 1 0 5.600c.3.1.7.2 1 .2Zm1.200 2.200c1.100 1 1.800 2.400 1.800 4.300V20h3v-1.500c0-2.200-2.300-3.700-4.800-4.300Z"/></svg>משתמשים</button>
       </nav>
 
       <section class="sites" id="viewSites" aria-labelledby="sitesTitle">
@@ -118,7 +119,23 @@
         <div id="callList"></div>
       </section>
 
-      <section class="toolbox" aria-labelledby="toolsTitle">
+      <section class="tasks users" id="viewUsers" aria-labelledby="usersTitle" hidden>
+        <h1 id="usersTitle">משתמשים</h1>
+        <p class="tasks-sub">מי שנמצא כאן נכנס עם חשבון ה-Google שלו. לא נשלחת אליו הודעה, צריך לשלוח לו את הקישור.</p>
+        <form class="user-form" id="userForm" novalidate>
+          <div><label for="uMail">מייל (Gmail)</label><input id="uMail" type="email" dir="ltr" maxlength="120" autocomplete="off" required aria-describedby="uMsg" /></div>
+          <div><label for="uName">שם</label><input id="uName" maxlength="60" autocomplete="off" /></div>
+          <div><label for="uSite">אתר</label><select id="uSite"></select></div>
+          <div><label for="uRole">תפקיד</label><select id="uRole"></select></div>
+          <button class="btn" type="submit" id="uAdd">הוספה</button>
+        </form>
+        <p class="msg" id="uMsg" role="alert"></p>
+        <p class="sr" id="uLive" role="status"></p>
+        <ul class="user-list" id="userList"></ul>
+        <dl class="roles" id="rolesHelp"></dl>
+      </section>
+
+      <section class="toolbox" id="toolbox" aria-labelledby="toolsTitle">
         <h2 id="toolsTitle">ארגז כלים</h2>
         <ul class="tools">
           <li><a class="tool" href="https://github.com/orgs/LumOriUriya/repositories" target="_blank" rel="noopener"><b>GitHub</b><span>הריפוזיטוריז של LumOriUriya</span></a></li>
@@ -188,6 +205,6 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-  <script src="hub.js?v=38"></script>
+  <script src="hub.js?v=39"></script>
 </body>
 </html>

@@ -446,3 +446,29 @@ html[data-motion="off"] .shot video.clip { display: none; }
 .shot video.clip[poster] { opacity: 1; }
 /* the card number reads on any clip: a small dark pill, like the POC badge */
 .num { padding: 4px 9px 4px 10px; border-radius: 999px; line-height: 1; color: #fff; text-shadow: none; background: rgba(10, 14, 40, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+/* users and roles */
+[hidden] { display: none !important; }
+.tabs.four { grid-template-columns: repeat(4, 1fr); max-width: 1040px; }
+.user-form { display: grid; grid-template-columns: 1.5fr 1fr 1.1fr .8fr auto; gap: 14px; align-items: end; margin: 0 0 10px; }
+.user-form label { display: block; margin: 0 0 6px; font-size: .95rem; color: var(--muted); }
+.user-form input, .user-form select, .user select { width: 100%; min-height: 48px; font: inherit; color: var(--ink); background: #080c28; border: 1px solid #6f7cae; border-radius: 12px; padding: 8px 12px; }
+.user-form input:focus-visible, .user-form select:focus-visible, .user select:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.user-form .btn { min-height: 48px; }
+.user select:disabled { opacity: 1; color: var(--muted); border-color: var(--line); }
+.user-list { list-style: none; margin: 22px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.user { display: grid; grid-template-columns: 1fr 70px 150px 100px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.who { min-width: 0; display: grid; justify-items: start; }
+.u-mail { color: var(--muted); overflow-wrap: anywhere; }
+.u-site { color: var(--muted); }
+.user .btn-line { min-height: 48px; }
+.roles { margin: 30px 0 0; display: grid; gap: 10px; color: var(--muted); }
+.roles div { display: grid; grid-template-columns: 70px 1fr; }
+.roles dt { color: var(--ink); font-weight: 700; } .roles dd { margin: 0; }
+@media (max-width: 820px) {
+  .tabs.four { grid-template-columns: 1fr 1fr; }
+  .user-form { grid-template-columns: 1fr; }
+  .user { grid-template-columns: 1fr auto; } .who { grid-column: 1 / -1; } .u-site { display: none; }
+}
+.user-form .btn, .user .btn-line { border-width: 0; justify-content: center; text-align: center; }
+.user .btn-line { border-width: 1px; }

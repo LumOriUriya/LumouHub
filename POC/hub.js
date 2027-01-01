@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 38;
+const BUILD = 39;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -46,7 +46,7 @@ function gate(msg = "") {
 }
 
 async function start() {
-  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", sites: MOCK.sites, tasks: MOCK.tasks, calls: MOCK.calls }) : gate();
+  if (MOCK) return MOCK.email ? enter({ email: MOCK.email, user_metadata: MOCK.meta || {} }, { member: true, name: MOCK.name || "LumOU", role: MOCK.role, sites: MOCK.sites, tasks: MOCK.tasks, calls: MOCK.calls }) : gate();
 
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
@@ -81,6 +81,7 @@ $("logoutBtn").addEventListener("click", async () => {
   $("grid").replaceChildren();
   $("taskDays").replaceChildren();
   $("callList").replaceChildren();
+  $("userList").replaceChildren();
   CALLS = [];
   gate("יצאתם. להתראות!");
 });
@@ -112,6 +113,7 @@ function enter(user, res) {
   if (av) { $("avatar").src = av; $("avatar").referrerPolicy = "no-referrer"; $("avatar").hidden = false; }
   $("year").textContent = new Date().getFullYear();
 
+  setRole(res.role);
   SITES = Array.isArray(res.sites) ? res.sites : [];
   shotsReady.then(() => { addAutoSites(); renderStats(); renderChips(); renderGrid(); });
   TASKS = Array.isArray(res.tasks) ? res.tasks : [];
@@ -121,7 +123,7 @@ function enter(user, res) {
   renderTasks();
   CALLS = Array.isArray(res.calls) ? res.calls : [];
   renderCalls();
-  if (!MOCK) { loadCalls(); flushPending(); }
+  if (!MOCK && ROLE !== "viewer") { loadCalls(); flushPending(); }
   showTab(TABS[location.hash] || "sites", false);
   setView("app");
   if (location.hash === "" && document.activeElement === document.body) $("main").focus({ preventScroll: true });
@@ -315,13 +317,82 @@ addEventListener("scroll", () => { if (!thTick) { thTick = true; requestAnimatio
 addEventListener("resize", () => { clearTimeout(drawThread.t); drawThread.t = setTimeout(drawThread, 150); });
 new ResizeObserver(() => { clearTimeout(drawThread.t); drawThread.t = setTimeout(drawThread, 150); }).observe(document.body);
 
+/* ---------------- users and roles ---------------- */
+// The DB decides what each role may do (site-methods/LumouHub/supabase/users.sql). This only shows the right screen.
+let ROLE = "editor";
+const ROLES = {
+  viewer: ["צופה", "רואה את רשימת האתרים ונכנס אליהם. בלי משימות, שיחות וקישורי ניהול."],
+  editor: ["עורך", "רואה הכול, וכותב במשימות ובסיכומי השיחות."],
+  owner: ["מנהל", "כמו עורך, וגם מוסיף ומסיר משתמשים."],
+};
+const USER_SITES = { POC: "POC (כל אתרי הדמו)" };
+function setRole(r) {
+  ROLE = ROLES[r] ? r : "editor";   // before users.sql was run there are no roles: everyone is as they were
+  const staff = ROLE !== "viewer";
+  $("tabTasks").hidden = $("tabCalls").hidden = $("toolbox").hidden = !staff;
+  document.querySelector(".tools-top").hidden = !staff;
+  $("tabUsers").hidden = ROLE !== "owner";
+  document.querySelector(".tabs").hidden = !staff;
+  document.querySelector(".tabs").classList.toggle("four", ROLE === "owner");
+}
+const options = (sel, map) => sel.replaceChildren(...Object.entries(map).map(([v, t]) => { const o = el("option", null, Array.isArray(t) ? t[0] : t); o.value = v; return o; }));
+options($("uRole"), ROLES); options($("uSite"), USER_SITES);
+$("rolesHelp").replaceChildren(...Object.values(ROLES).flatMap(([n, d]) => { const w = el("div"); w.append(el("dt", null, n), el("dd", null, d)); return [w]; }));
+const U_ERR = { email: "צריך כתובת Gmail מלאה, למשל name@gmail.com.", self: "אי אפשר להסיר את עצמך או להוריד לעצמך תפקיד.", role: "התפקיד לא מוכר.", site: "האתר לא מוכר." };
+const uSay = (bad, good = "") => { $("uMsg").textContent = bad; $("uLive").textContent = good; };
+async function userCall(fn, args) {
+  if (MOCK) { (MOCK.saves = MOCK.saves || []).push([fn, args]); return MOCK.reply(fn, args); }
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+async function userChange(fn, args, done) {
+  uSay("");
+  try {
+    const r = await userCall(fn, args);
+    if (!r?.ok) { uSay(U_ERR[r?.reason] || "השינוי לא נשמר. רק מנהל יכול לשנות משתמשים."); await loadUsers(); return false; }
+    await loadUsers(); uSay("", done); return true;
+  } catch (e) { uSay("השינוי לא נשמר. בדקו את החיבור ונסו שוב."); return false; }
+}
+async function loadUsers() {
+  let list;
+  try { list = await userCall("lumou_hub_users", {}); } catch (e) { uSay("רשימת המשתמשים לא נטענה. רעננו את הדף."); return; }
+  if (!Array.isArray(list)) return;
+  $("userList").replaceChildren(...list.map((u) => {
+    const li = el("li", "user"), who = el("div", "who"), mail = el("span", "u-mail", u.email), sel = el("select");
+    mail.dir = "ltr"; who.append(el("b", null, u.name + (u.me ? " (אני)" : "")), mail);
+    options(sel, ROLES); sel.value = u.role; sel.disabled = !!u.me; sel.setAttribute("aria-label", "תפקיד של " + u.name);
+    sel.addEventListener("change", async () => { await userChange("lumou_hub_user_save", { p_email: u.email, p_name: "", p_role: sel.value, p_site: u.site }, "התפקיד נשמר"); [...document.querySelectorAll(".user")].find((x) => x.dataset.mail === u.email)?.querySelector("select")?.focus(); });
+    li.dataset.mail = u.email;
+    li.append(who, el("span", "u-site", u.site), sel);
+    if (!u.me) {
+      const rm = el("button", "btn-line", "הסרה"); rm.type = "button"; rm.setAttribute("aria-label", "הסרה של " + u.name);
+      rm.addEventListener("click", async () => { if (!confirm(`להסיר את ${u.name} (${u.email})? הכניסה שלו תיחסם.`)) return; if (await userChange("lumou_hub_user_remove", { p_email: u.email, p_site: u.site }, "המשתמש הוסר")) $("uMail").focus(); });
+      li.append(rm);
+    } else li.append(el("span"));
+    return li;
+  }));
+}
+$("userForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mail = $("uMail").value.trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@gmail\.com$/.test(mail)) { uSay(U_ERR.email); $("uMail").focus(); return; }
+  $("uAdd").disabled = true;
+  const ok = await userChange("lumou_hub_user_save", { p_email: mail, p_name: $("uName").value.trim(), p_role: $("uRole").value, p_site: $("uSite").value }, "המשתמש נוסף");
+  $("uAdd").disabled = false;
+  if (ok) { $("uMail").value = $("uName").value = ""; $("uMail").focus(); }
+});
+
 /* ---------------- tabs ---------------- */
-const TABS = { "#tasks": "tasks", "#calls": "calls" };
+const TABS = { "#tasks": "tasks", "#calls": "calls", "#users": "users" };
 function showTab(tab, push = true) {
+  if (tab !== "sites" && $("tab" + tab[0].toUpperCase() + tab.slice(1)).hidden) tab = "sites";
   for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
   $("viewSites").hidden = tab !== "sites";
   $("viewTasks").hidden = tab !== "tasks";
   $("viewCalls").hidden = tab !== "calls";
+  $("viewUsers").hidden = tab !== "users";
+  if (tab === "users") loadUsers();
   if (push) history.replaceState(null, "", tab === "sites" ? location.pathname : "#" + tab);
 }
 for (const b of document.querySelectorAll(".tab")) b.addEventListener("click", () => showTab(b.dataset.tab));
@@ -396,7 +467,7 @@ async function flushPending() {
   banner("");
 }
 async function refreshData() {
-  if (MOCK || document.body.dataset.view !== "app" || document.querySelector("dialog[open]")) return;
+  if (MOCK || ROLE === "viewer" || document.body.dataset.view !== "app" || document.querySelector("dialog[open]")) return;
   await flushPending();
   const t0 = Date.now();
   const { data: res, error } = await sb.rpc("lumou_hub");
