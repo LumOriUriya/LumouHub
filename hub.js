@@ -106,7 +106,7 @@ let filter = "הכול";
 function enter(user, res) {
   const meta = user.user_metadata || {};
   const first = (meta.full_name || meta.name || "").trim().split(/\s+/)[0];
-  const name = res.name && res.name !== "LumOU" ? res.name : first || "צוות LumOU";
+  const name = res.name && res.name !== "LumOU" && res.name !== "Lumgate" ? res.name : first || "צוות Lumgate";
   $("meMail").textContent = user.email || "";
   const av = safeUrl(meta.avatar_url || meta.picture);
   if (av) { $("avatar").src = av; $("avatar").referrerPolicy = "no-referrer"; $("avatar").hidden = false; }
