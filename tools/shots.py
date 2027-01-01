@@ -31,7 +31,7 @@ SKIP_CLIPS = os.environ.get("CLIPS") == "none"
 def open_site(pg, repo):
     """Load the live site. Sites that stream scroll-film frames never go network-idle: wait for "load",
     then up to 15 s for quiet, and go on either way."""
-    pg.goto(f"https://lumoriuriya.github.io/{repo}/", wait_until="load", timeout=60000)
+    pg.goto(f"https://lumgate.com/{repo}/", wait_until="load", timeout=60000)
     try:
         pg.wait_for_load_state("networkidle", timeout=15000)
     except Exception:

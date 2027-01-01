@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 34;
+const BUILD = 36;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -144,14 +144,17 @@ function renderChips() {
 // screenshot job lists them in shots/manifest.json. A DB row (title, group, admin link) replaces the auto card.
 // Redirect hubs and sites Uriya asked to keep off the hub (JewelsSimplePOC, 2026-12-17).
 const NOT_SITES = new Set(["JewelsPOC", "JewelsSimplePOC"]);
-const repoOf = (u) => (String(u || "").match(/^https:\/\/lumoriuriya\.github\.io\/([A-Za-z0-9._-]+)\//) || [])[1];
+const repoOf = (u) => (String(u || "").match(/^https:\/\/(?:lumoriuriya\.github\.io|lumgate\.com)\/([A-Za-z0-9._-]+)\//) || [])[1];
 function addAutoSites() {
+  // Rows saved before 2027-01-01 still hold the old host; every site now lives on lumgate.com.
+  for (const s of SITES) for (const k of ["url", "admin_url", "image"])
+    if (s[k]) s[k] = String(s[k]).replace(/^https:\/\/lumoriuriya\.github\.io\//, "https://lumgate.com/");
   for (let i = SITES.length - 1; i >= 0; i--) if (NOT_SITES.has(repoOf(SITES[i].url))) SITES.splice(i, 1);
   const known = new Set(SITES.map((s) => repoOf(s.url)).filter(Boolean));
   for (const repo of Object.keys(SHOTS).sort()) {
     if (known.has(repo) || NOT_SITES.has(repo)) continue;
     SITES.push({ id: "auto-" + repo, grp: "חדשים", title: repo, subtitle: "נוסף אוטומטית מהארגון",
-      url: `https://lumoriuriya.github.io/${repo}/`, status: "POC" });
+      url: `https://lumgate.com/${repo}/`, status: "POC" });
   }
 }
 function renderGrid() {
