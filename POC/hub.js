@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /* ---------------- stay up to date ---------------- */
 // GitHub Pages lets browsers keep the page up to 10 minutes. version.json is fetched fresh: when it is newer
 // than this file, reload once (when the page opens and whenever it comes back to the screen).
-const BUILD = 39;
+const BUILD = 40;
 async function checkVersion() {
   try {
     const v = (await (await fetch("version.json", { cache: "no-store" })).json()).v;
@@ -64,6 +64,9 @@ async function start() {
     await sb.auth.signOut();
     return gate(`${email} לא מורשה להיכנס.` + (res?.reason ? ` (${res.reason})` : ""));
   }
+  // opens the lock at the server for the demo sites and their pictures
+  await fetch("/_gate", { method: "POST", headers: { authorization: "Bearer " + data.session.access_token } }).catch(() => {});
+  loadShots();
   enter(user, res);
 }
 
@@ -77,7 +80,7 @@ $("googleBtn").addEventListener("click", async () => {
   if (error) $("loginMsg").textContent = "ההתחברות נכשלה: " + error.message;
 });
 $("logoutBtn").addEventListener("click", async () => {
-  if (sb) await sb.auth.signOut();
+  if (sb) { await fetch("/_gate", { method: "DELETE" }).catch(() => {}); await sb.auth.signOut(); }
   $("grid").replaceChildren();
   $("taskDays").replaceChildren();
   $("callList").replaceChildren();
@@ -101,7 +104,9 @@ function el(tag, cls, text) {
 
 let SITES = [];
 let SHOTS = {};   // repo -> version, from shots/manifest.json
-const shotsReady = fetch("shots/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((m) => (SHOTS = m || {})).catch(() => {});
+let shotsReady = Promise.resolve();
+const loadShots = () => (shotsReady = fetch("shots/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((m) => (SHOTS = m || {})).catch(() => {}));
+if (MOCK) loadShots();
 let filter = "הכול";
 
 function enter(user, res) {

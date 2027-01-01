@@ -31,6 +31,8 @@ SKIP_CLIPS = os.environ.get("CLIPS") == "none"
 def open_site(pg, repo):
     """Load the live site. Sites that stream scroll-film frames never go network-idle: wait for "load",
     then up to 15 s for quiet, and go on either way."""
+    key = os.environ.get("SHOTS_KEY", "")   # the demos are behind a login; the key goes to lumgate.com only
+    pg.route("https://lumgate.com/**", lambda r: r.continue_(headers={**r.request.headers, "x-lumgate-shots": key}))
     pg.goto(f"https://lumgate.com/{repo}/", wait_until="load", timeout=60000)
     try:
         pg.wait_for_load_state("networkidle", timeout=15000)

@@ -36,6 +36,7 @@ jobs:
             -q '.[] | select(.has_pages and (.private|not) and (.name | endswith(".github.io") | not) and .name != "JewelsSimplePOC" and .name != "OutInZion" and (.archived|not)) | .name' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
       - name: Screenshots (desktop 3840 + mobile 3840) and silent 7 s clips
         env:
+          SHOTS_KEY: ${{ secrets.SHOTS_KEY }}
           CLIPS: ${{ github.event.inputs.clips == 'all' && 'all' || '' }}
         run: python tools/shots.py POC/shots ${{ steps.repos.outputs.list }}
       - name: Commit if changed

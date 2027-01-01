@@ -30,8 +30,14 @@
     document.querySelector("main").append(c.querySelector(".sites"));
     document.querySelector("main").after(c.querySelector("footer"));
     use(sel.value);
-    $("out").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("/"); });
+    $("out").addEventListener("click", async () => { await fetch("/_gate", { method: "DELETE" }).catch(() => {}); await sb.auth.signOut(); location.replace("/"); });
   };
+  // The lock at the server (Cloudflare) opens with a cookie that it gives only to a listed account.
+  const NEXT = "lg-next", asked = new URLSearchParams(location.search).get("next");
+  const good = (n) => typeof n === "string" && /^\/[A-Za-z0-9_]/.test(n) && !n.includes("\\");
+  if (good(asked)) { try { sessionStorage.setItem(NEXT, asked); } catch { /* private mode */ } history.replaceState(null, "", "/"); }
+  const unlock = async (token) => { try { return (await fetch("/_gate", { method: "POST", headers: { authorization: "Bearer " + token } })).ok; } catch { return false; } };
+  const next = () => { try { const n = sessionStorage.getItem(NEXT); sessionStorage.removeItem(NEXT); return good(n) ? n : null; } catch { return null; } };
   $("google").addEventListener("click", async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/", queryParams: { prompt: "select_account" } } });
     if (error) say("fail");
@@ -44,6 +50,8 @@
     const { data: res, error } = await sb.rpc("lumou_hub");
     if (error) return shut("fail");
     if (!res?.member) { await sb.auth.signOut(); return shut("no"); }
+    const ok = await unlock(data.session.access_token), to = next();
+    if (ok && to) return location.replace(to);
     open();
   })().catch(() => shut("fail"));
 })();
