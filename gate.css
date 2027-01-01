@@ -31,3 +31,10 @@ footer p a{min-height:24px}
 @media (max-height:480px) and (orientation:landscape){main{flex-direction:row;gap:60px}.site{width:62vh}}
 @media (max-width:600px){footer{justify-content:center;text-align:center}}
 @media (prefers-reduced-motion:reduce){.site img{transition:none}.site:hover img{transform:none}}
+[hidden]{display:none!important}
+#google{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:56px;padding:0 44px;border:0;background:#fff;color:#10163a;font:inherit;font-size:18px;cursor:pointer}
+#google:hover{background:#e6eaff}
+#msg{min-height:1.6em;color:#ffd58a;text-align:center}
+#out{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+footer p{margin-inline-start:auto}
+@media (max-width:600px){footer p{margin-inline:auto}}

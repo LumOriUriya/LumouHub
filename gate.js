@@ -1,9 +1,9 @@
 (() => {
   const T = {
-    he: { lang: "שפה", line: "מפת טיולים בישראל", team: "כניסת צוות", photo: "מבצר נמרוד. צילום:", by: "עמוס גל" },
-    en: { lang: "Language", line: "A map of trips in Israel", team: "Team sign-in", photo: "Nimrod Fortress. Photo:", by: "Amos Gal" },
-    ru: { lang: "Язык", line: "Карта поездок по Израилю", team: "Вход для команды", photo: "Крепость Нимрод. Фото:", by: "Амос Галь" },
-    ar: { lang: "اللغة", line: "خريطة رحلات في إسرائيل", team: "دخول الفريق", photo: "قلعة نمرود. تصوير:", by: "عاموس غال" }
+    he: { lang: "שפה", line: "מפת טיולים בישראל", team: "הדמואים", enter: "כניסה עם Google", out: "יציאה", no: "החשבון הזה לא מורשה להיכנס.", fail: "הכניסה נכשלה. נסו שוב.", photo: "מבצר נמרוד. צילום:", by: "עמוס גל" },
+    en: { lang: "Language", line: "A map of trips in Israel", team: "Demos", enter: "Sign in with Google", out: "Sign out", no: "This account is not allowed in.", fail: "Sign-in failed. Please try again.", photo: "Nimrod Fortress. Photo:", by: "Amos Gal" },
+    ru: { lang: "Язык", line: "Карта поездок по Израилю", team: "Демо", enter: "Войти через Google", out: "Выйти", no: "У этого аккаунта нет доступа.", fail: "Не удалось войти. Попробуйте ещё раз.", photo: "Крепость Нимрод. Фото:", by: "Амос Галь" },
+    ar: { lang: "اللغة", line: "خريطة رحلات في إسرائيل", team: "النماذج", enter: "الدخول عبر Google", out: "خروج", no: "هذا الحساب غير مخوّل بالدخول.", fail: "فشل الدخول. حاولوا مرة أخرى.", photo: "قلعة نمرود. تصوير:", by: "عاموس غال" }
   };
   const sel = document.getElementById("lang");
   const ok = (l) => Object.hasOwn(T, l);
@@ -18,4 +18,32 @@
   };
   use([q, store.get(), nav, "he"].find((l) => l && ok(l)));
   sel.addEventListener("change", () => { use(sel.value); store.set(sel.value); });
+
+  // Same Google sign-in and member list as /POC (one session for both). The square is added only for a listed account.
+  const $ = (id) => document.getElementById(id);
+  const sb = window.supabase.createClient("https://hjlxuihsfsmnypzvrpwr.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbHh1aWhzZnNtbnlwenZycHdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMTUwMjMsImV4cCI6MjExMTg5MTAyM30.Y1mDdNGX3MtqXDED7kO2zLrP9juIHU2zxB2YaG1a4V4", { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+  const say = (k) => { $("msg").dataset.t = k; $("msg").textContent = T[sel.value][k]; };
+  const shut = (k) => { $("login").hidden = false; if (k) say(k); };
+  const open = () => {
+    $("login").remove(); $("msg").remove();
+    const c = $("inside").content;
+    document.querySelector("main").append(c.querySelector(".sites"));
+    document.querySelector("main").after(c.querySelector("footer"));
+    use(sel.value);
+    $("out").addEventListener("click", async () => { await sb.auth.signOut(); location.replace("/"); });
+  };
+  $("google").addEventListener("click", async () => {
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/", queryParams: { prompt: "select_account" } } });
+    if (error) say("fail");
+  });
+  (async () => {
+    const failed = /[?&]error=/.test(location.search);
+    const { data } = await sb.auth.getSession();
+    if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", "/");
+    if (!data.session) return shut(failed && "fail");
+    const { data: res, error } = await sb.rpc("lumou_hub");
+    if (error) return shut("fail");
+    if (!res?.member) { await sb.auth.signOut(); return shut("no"); }
+    open();
+  })().catch(() => shut("fail"));
 })();
