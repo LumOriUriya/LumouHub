@@ -1,9 +1,9 @@
 (() => {
   const T = {
-    he: { lang: "שפה", line: "יותר מ־3,500 מקומות לטייל בהם בישראל, על מפה אחת.", go: "למפת הטיולים", team: "כניסת צוות", photo: "מבצר נמרוד. צילום:", by: "עמוס גל" },
-    en: { lang: "Language", line: "More than 3,500 places to explore in Israel, on one map.", go: "Open the map", team: "Team sign-in", photo: "Nimrod Fortress. Photo:", by: "Amos Gal" },
-    ru: { lang: "Язык", line: "Более 3500 мест для поездок по Израилю на одной карте.", go: "Открыть карту", team: "Вход для команды", photo: "Крепость Нимрод. Фото:", by: "Амос Галь" },
-    ar: { lang: "اللغة", line: "أكثر من 3,500 مكان للتنزّه في إسرائيل على خريطة واحدة.", go: "إلى خريطة الرحلات", team: "دخول الفريق", photo: "قلعة نمرود. تصوير:", by: "عاموس غال" }
+    he: { lang: "שפה", line: "מפת טיולים בישראל", team: "כניסת צוות", photo: "מבצר נמרוד. צילום:", by: "עמוס גל" },
+    en: { lang: "Language", line: "A map of trips in Israel", team: "Team sign-in", photo: "Nimrod Fortress. Photo:", by: "Amos Gal" },
+    ru: { lang: "Язык", line: "Карта поездок по Израилю", team: "Вход для команды", photo: "Крепость Нимрод. Фото:", by: "Амос Галь" },
+    ar: { lang: "اللغة", line: "خريطة رحلات في إسرائيل", team: "دخول الفريق", photo: "قلعة نمرود. تصوير:", by: "عاموس غال" }
   };
   const sel = document.getElementById("lang");
   const ok = (l) => Object.hasOwn(T, l);
